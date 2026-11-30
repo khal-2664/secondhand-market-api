@@ -13,12 +13,16 @@ import {
 import {
   ApiBearerAuth,
   ApiOperation,
+  ApiParam,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import { Post as PostEntity } from '../entities/post.entity';
+import { PostPolicy } from '../enums/post-policy.enum';
+import { CheckPostPolicy } from './decorators/check-post-policy.decorator';
+import { CurrentPost } from './decorators/current-post.decorator';
 import { CreatePostDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 import { PostsService } from './posts.service';
@@ -64,7 +68,9 @@ export class PostsController {
   }
 
   @Patch(':id')
+  @CheckPostPolicy(PostPolicy.Owner)
   @ApiBearerAuth()
+  @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOperation({ summary: 'Sửa tin của mình' })
   @ApiResponse({ status: 200, description: 'Tin sau khi sửa' })
   @ApiResponse({
@@ -79,29 +85,27 @@ export class PostsController {
   })
   @ApiResponse({ status: 404, description: 'Không có tin (POST_NOT_FOUND)' })
   update(
-    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentPost() post: PostEntity,
     @Body() dto: UpdatePostDto,
-    @CurrentUser('id') userId: string,
   ): Promise<PostEntity> {
-    return this.postsService.update(id, dto, userId);
+    return this.postsService.update(post, dto);
   }
 
   @Delete(':id')
+  @CheckPostPolicy(PostPolicy.OwnerOrAdmin)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Xóa tin của mình' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOperation({ summary: 'Xóa tin, cho chủ tin hoặc quản trị viên' })
   @ApiResponse({ status: 204, description: 'Đã xóa' })
   @ApiResponse({ status: 400, description: 'id không phải UUID' })
   @ApiResponse({ status: 401, description: 'Chưa đăng nhập' })
   @ApiResponse({
     status: 403,
-    description: 'Không phải chủ tin (NOT_POST_OWNER)',
+    description: 'Không phải chủ tin hay quản trị viên (NOT_POST_OWNER)',
   })
   @ApiResponse({ status: 404, description: 'Không có tin (POST_NOT_FOUND)' })
-  remove(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser('id') userId: string,
-  ): Promise<void> {
-    return this.postsService.remove(id, userId);
+  remove(@CurrentPost() post: PostEntity): Promise<void> {
+    return this.postsService.remove(post);
   }
 }

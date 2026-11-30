@@ -8,7 +8,6 @@ import { PostStatus } from '../enums/post-status.enum';
 import { CreatePostDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 import {
-  notPostOwnerError,
   postNotFoundError,
   postSoldError,
   priceTooHighError,
@@ -48,9 +47,7 @@ export class PostsService {
     );
   }
 
-  async update(id: string, dto: UpdatePostDto, userId: string): Promise<Post> {
-    const post = await this.findOne(id);
-    this.assertOwner(post, userId);
+  async update(post: Post, dto: UpdatePostDto): Promise<Post> {
     if (post.status === PostStatus.Sold) {
       throw postSoldError();
     }
@@ -58,16 +55,8 @@ export class PostsService {
     return this.posts.save(this.posts.merge(post, dto));
   }
 
-  async remove(id: string, userId: string): Promise<void> {
-    const post = await this.findOne(id);
-    this.assertOwner(post, userId);
+  async remove(post: Post): Promise<void> {
     await this.posts.delete({ id: post.id });
-  }
-
-  private assertOwner(post: Post, userId: string): void {
-    if (post.sellerId !== userId) {
-      throw notPostOwnerError();
-    }
   }
 
   private async assertValidInput(dto: UpdatePostDto): Promise<void> {

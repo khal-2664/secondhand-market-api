@@ -71,35 +71,19 @@ describe('PostsService', () => {
     });
   });
 
-  it('chủ tin sửa được, danh mục mới được kiểm tồn tại', async () => {
-    posts.findOneBy.mockResolvedValue(post);
-
-    const result = await service.update(
-      'p1',
-      { price: 2_000_000, categoryId: 'c2' },
-      'u1',
-    );
+  it('sửa tin, danh mục mới được kiểm tồn tại', async () => {
+    const result = await service.update(post, {
+      price: 2_000_000,
+      categoryId: 'c2',
+    });
 
     expect(categories.assertExists).toHaveBeenCalledWith('c2');
     expect(result.price).toBe(2_000_000);
   });
 
-  it('người khác sửa tin trả 403 NOT_POST_OWNER', async () => {
-    posts.findOneBy.mockResolvedValue(post);
-
+  it('tin đã bán thì không sửa được, trả 403 POST_SOLD', async () => {
     await expect(
-      service.update('p1', { price: 1 }, 'u2'),
-    ).rejects.toMatchObject({
-      code: 'NOT_POST_OWNER',
-      status: HttpStatus.FORBIDDEN,
-    });
-  });
-
-  it('tin đã bán thì chủ tin cũng không sửa được, trả 403 POST_SOLD', async () => {
-    posts.findOneBy.mockResolvedValue(makePost({ status: PostStatus.Sold }));
-
-    await expect(
-      service.update('p1', { price: 1 }, 'u1'),
+      service.update(makePost({ status: PostStatus.Sold }), { price: 1 }),
     ).rejects.toMatchObject({
       code: 'POST_SOLD',
       status: HttpStatus.FORBIDDEN,
@@ -107,10 +91,8 @@ describe('PostsService', () => {
     expect(posts.save).not.toHaveBeenCalled();
   });
 
-  it('chủ tin xóa tin của mình', async () => {
-    posts.findOneBy.mockResolvedValue(post);
-
-    await service.remove('p1', 'u1');
+  it('xóa tin theo id của tin đã nạp', async () => {
+    await service.remove(post);
 
     expect(posts.delete).toHaveBeenCalledWith({ id: 'p1' });
   });
