@@ -10,7 +10,7 @@ describe('Auth (e2e)', () => {
   let app: INestApplication<App>;
   let dataSource: DataSource;
   const email = `e2e.auth.${Date.now()}@example.com`;
-  const password = 'matkhau123';
+  const password = 'Matkhau@123';
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -49,6 +49,12 @@ describe('Auth (e2e)', () => {
       .send({ name: 'E2E', email, password })
       .expect(409);
     expect(dup.body.code).toBe('EMAIL_TAKEN');
+
+    const weak = await request(app.getHttpServer())
+      .post('/v1/auth/register')
+      .send({ name: 'E2E', email: `weak.${email}`, password: 'matkhau123' })
+      .expect(400);
+    expect(weak.body.code).toBe('VALIDATION_ERROR');
   });
 
   it('sai mật khẩu và sai email trả cùng một lỗi', async () => {

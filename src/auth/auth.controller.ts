@@ -37,7 +37,10 @@ export class AuthController {
   @Post('register')
   @ApiOperation({ summary: 'Đăng ký tài khoản mới' })
   @ApiResponse({ status: 201, description: 'Tạo tài khoản thành công' })
-  @ApiResponse({ status: 400, description: 'Thiếu tên, email hoặc mật khẩu' })
+  @ApiResponse({
+    status: 400,
+    description: 'Thiếu tên, email, mật khẩu hoặc mật khẩu chưa đủ mạnh',
+  })
   @ApiResponse({
     status: 409,
     description: 'Email đã được sử dụng (EMAIL_TAKEN)',

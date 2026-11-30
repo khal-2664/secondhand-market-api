@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { PASSWORD_MIN_LENGTH } from '../../common/constants/password';
 
 export class RegisterDto {
   @ApiProperty({ example: 'Nguyễn Văn A' })
@@ -7,6 +8,9 @@ export class RegisterDto {
   @ApiProperty({ example: 'a@example.com' })
   email: string;
 
-  @ApiProperty({ example: 'matkhau123' })
+  @ApiProperty({
+    example: 'Matkhau@123',
+    description: `Ít nhất ${PASSWORD_MIN_LENGTH} ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt`,
+  })
   password: string;
 }

@@ -52,7 +52,7 @@ describe('AuthService', () => {
       const result = await service.register({
         name: ' An ',
         email: 'An@Example.com',
-        password: 'matkhau123',
+        password: 'Matkhau@123',
       });
 
       expect(result).toEqual({
@@ -65,7 +65,7 @@ describe('AuthService', () => {
       expect(saved.passwordHash).toMatch(/^\$2b\$10\$/);
       expect(saved.passwordHash).toHaveLength(60);
       await expect(
-        bcrypt.compare('matkhau123', saved.passwordHash),
+        bcrypt.compare('Matkhau@123', saved.passwordHash),
       ).resolves.toBe(true);
     });
 
@@ -73,13 +73,30 @@ describe('AuthService', () => {
       users.existsBy.mockResolvedValue(true);
 
       await expect(
-        service.register({ name: 'An', email: 'a@x.com', password: '123456' }),
+        service.register({
+          name: 'An',
+          email: 'a@x.com',
+          password: 'Matkhau@123',
+        }),
       ).rejects.toMatchObject({
         code: 'EMAIL_TAKEN',
         status: HttpStatus.CONFLICT,
       });
       expect(users.save).not.toHaveBeenCalled();
     });
+
+    it.each(['matkhau123', 'Matkhau123', 'MATKHAU@123', 'Mk@1'])(
+      'mật khẩu yếu %s trả 400 VALIDATION_ERROR',
+      async (password) => {
+        await expect(
+          service.register({ name: 'An', email: 'a@x.com', password }),
+        ).rejects.toMatchObject({
+          code: 'VALIDATION_ERROR',
+          status: HttpStatus.BAD_REQUEST,
+        });
+        expect(users.existsBy).not.toHaveBeenCalled();
+      },
+    );
 
     it('thiếu trường bắt buộc trả 400 VALIDATION_ERROR', async () => {
       await expect(
@@ -91,7 +108,6 @@ describe('AuthService', () => {
     });
   });
 
-
   function mockUserByEmail(user: User | null) {
     const qb = {
       addSelect: jest.fn().mockReturnThis(),
@@ -102,7 +118,7 @@ describe('AuthService', () => {
     return qb;
   }
   describe('login', () => {
-    const hash = bcrypt.hashSync('matkhau123', 4);
+    const hash = bcrypt.hashSync('Matkhau@123', 4);
     const user = {
       id: 'u1',
       email: 'a@x.com',
@@ -116,7 +132,7 @@ describe('AuthService', () => {
 
       const result = await service.login({
         email: 'a@x.com',
-        password: 'matkhau123',
+        password: 'Matkhau@123',
       });
 
       expect(users.createQueryBuilder).toHaveBeenCalledWith('user');
@@ -147,7 +163,7 @@ describe('AuthService', () => {
         .login({ email: 'a@x.com', password: 'sai' })
         .catch((e: AppError) => e);
       const wrongEmail = await service
-        .login({ email: 'khongco@x.com', password: 'matkhau123' })
+        .login({ email: 'khongco@x.com', password: 'Matkhau@123' })
         .catch((e: AppError) => e);
 
       expect(wrongPassword).toBeInstanceOf(AppError);

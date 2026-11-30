@@ -1,5 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { AppError } from '../common/app-error';
+import { PASSWORD_MIN_LENGTH } from '../common/constants/password';
 
 export function emailTakenError(): AppError {
   return new AppError(
@@ -30,5 +31,13 @@ export function invalidTokenError(): AppError {
     'INVALID_TOKEN',
     'Token không hợp lệ hoặc đã hết hạn',
     HttpStatus.UNAUTHORIZED,
+  );
+}
+
+export function weakPasswordError(): AppError {
+  return new AppError(
+    'VALIDATION_ERROR',
+    `Mật khẩu phải có ít nhất ${PASSWORD_MIN_LENGTH} ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt`,
+    HttpStatus.BAD_REQUEST,
   );
 }

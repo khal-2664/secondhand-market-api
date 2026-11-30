@@ -8,6 +8,7 @@ import { IsNull, Repository } from 'typeorm';
 import { AppError } from '../common/app-error';
 import { isUniqueViolation } from '../common/utils/db-error.util';
 import { sha256 } from '../common/utils/hash.util';
+import { isStrongPassword } from '../common/utils/password.util';
 import {
   normalizeEmail,
   toStringOrEmpty,
@@ -26,6 +27,7 @@ import {
   invalidCredentialsError,
   invalidRefreshTokenError,
   invalidTokenError,
+  weakPasswordError,
 } from './auth.errors';
 import { toPublicUser } from './auth.mapper';
 import type { AuthTokens, JwtPayload, PublicUser } from './auth.types';
@@ -52,6 +54,9 @@ export class AuthService {
         'Cần nhập đủ tên, email và mật khẩu',
         HttpStatus.BAD_REQUEST,
       );
+    }
+    if (!isStrongPassword(password)) {
+      throw weakPasswordError();
     }
 
     if (await this.users.existsBy({ email })) {
