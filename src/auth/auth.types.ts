@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import type { UserRole } from '../entities/user.entity';
+import type { UserRole } from '../enums/user-role.enum';
 
 export interface JwtPayload {
   id: string;

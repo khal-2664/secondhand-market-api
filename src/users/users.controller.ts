@@ -7,6 +7,7 @@ import {
 } from '@nestjs/swagger';
 import type { PublicUser } from '../auth/auth.types';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { UserRole } from '../enums/user-role.enum';
 import { UsersService } from './users.service';
 
 @ApiTags('users')
@@ -16,7 +17,7 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
-  @Roles('admin')
+  @Roles(UserRole.Admin)
   @ApiOperation({ summary: 'Danh sách người dùng (chỉ quản trị viên)' })
   @ApiResponse({ status: 200, description: 'Danh sách người dùng' })
   @ApiResponse({

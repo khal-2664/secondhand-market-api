@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AppError } from '../../common/app-error';
-import type { UserRole } from '../../entities/user.entity';
+import type { UserRole } from '../../enums/user-role.enum';
 import type { AuthRequest } from '../auth.types';
 import { ROLES } from '../decorators/roles.decorator';
 

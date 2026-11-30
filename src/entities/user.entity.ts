@@ -3,10 +3,10 @@ import {
   PASSWORD_HASH_LENGTH,
   USER_EMAIL_MAX_LENGTH,
   USER_NAME_MAX_LENGTH,
+  USER_ROLE_MAX_LENGTH,
 } from '../common/constants/column-lengths';
+import { UserRole } from '../enums/user-role.enum';
 import { AbstractEntity } from './abstract.entity';
-
-export type UserRole = 'member' | 'admin';
 
 @Entity({ name: 'users' })
 @Check('CHK_users_rating_range', '"rating" >= 0 AND "rating" <= 5')
@@ -37,6 +37,10 @@ export class User extends AbstractEntity {
   })
   rating: number;
 
-  @Column({ type: 'varchar', length: 20, default: 'member' })
+  @Column({
+    type: 'varchar',
+    length: USER_ROLE_MAX_LENGTH,
+    default: UserRole.Member,
+  })
   role: UserRole;
 }
