@@ -7,18 +7,17 @@ import { createHash, randomBytes } from 'node:crypto';
 import { IsNull, QueryFailedError, Repository } from 'typeorm';
 import { AppError } from '../common/app-error';
 import { expiresInToMs } from '../common/constants/auth';
+import { PG_UNIQUE_VIOLATION } from '../common/constants/postgres-error-codes';
 import { RefreshToken } from '../entities/refresh-token.entity';
 import { User } from '../entities/user.entity';
+import {
+  BCRYPT_COST,
+  DUMMY_PASSWORD_HASH,
+  REFRESH_TOKEN_BYTES,
+} from './auth.constants';
 import type { AuthTokens, JwtPayload, PublicUser } from './auth.types';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
-
-const BCRYPT_COST = 10;
-const PG_UNIQUE_VIOLATION = '23505';
-// so sánh với một hash giả khi email không tồn tại để thời gian phản hồi
-// giống trường hợp sai mật khẩu
-const DUMMY_HASH = bcrypt.hashSync('dummy-password', BCRYPT_COST);
-const REFRESH_TOKEN_BYTES = 32;
 
 @Injectable()
 export class AuthService {
@@ -73,7 +72,10 @@ export class AuthService {
           .where('user.email = :email', { email })
           .getOne()
       : null;
-    const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
+    const ok = await bcrypt.compare(
+      password,
+      user?.passwordHash ?? DUMMY_PASSWORD_HASH,
+    );
     if (!user || !ok) {
       throw new AppError(
         'INVALID_CREDENTIALS',
@@ -139,7 +141,9 @@ export class AuthService {
         tokenHash: sha256(refreshToken),
         expiresAt: new Date(
           Date.now() +
-            expiresInToMs(this.config.getOrThrow<string>('JWT_REFRESH_EXPIRES_IN')),
+            expiresInToMs(
+              this.config.getOrThrow<string>('JWT_REFRESH_EXPIRES_IN'),
+            ),
         ),
         revokedAt: null,
       }),
