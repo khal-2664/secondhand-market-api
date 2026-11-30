@@ -66,7 +66,13 @@ export class AuthService {
   async login(dto: LoginDto): Promise<AuthTokens> {
     const email = normalizeEmail(dto?.email);
     const password = typeof dto?.password === 'string' ? dto.password : '';
-    const user = email ? await this.users.findOneBy({ email }) : null;
+    const user = email
+      ? await this.users
+          .createQueryBuilder('user')
+          .addSelect('user.passwordHash')
+          .where('user.email = :email', { email })
+          .getOne()
+      : null;
     const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
     if (!user || !ok) {
       throw new AppError(

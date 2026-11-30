@@ -11,6 +11,7 @@ describe('AuthService', () => {
   const users = {
     existsBy: jest.fn(),
     findOneBy: jest.fn(),
+    createQueryBuilder: jest.fn(),
     create: jest.fn((data: Partial<User>) => data),
     save: jest.fn(),
   };
@@ -90,6 +91,16 @@ describe('AuthService', () => {
     });
   });
 
+
+  function mockUserByEmail(user: User | null) {
+    const qb = {
+      addSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      getOne: jest.fn().mockResolvedValue(user),
+    };
+    users.createQueryBuilder.mockReturnValue(qb);
+    return qb;
+  }
   describe('login', () => {
     const hash = bcrypt.hashSync('matkhau123', 4);
     const user = {
@@ -100,7 +111,7 @@ describe('AuthService', () => {
     } as User;
 
     it('đúng mật khẩu trả accessToken và refreshToken, chỉ lưu băm của refresh token', async () => {
-      users.findOneBy.mockResolvedValue(user);
+      mockUserByEmail(user);
       jwt.signAsync.mockResolvedValue('token');
 
       const result = await service.login({
@@ -108,6 +119,7 @@ describe('AuthService', () => {
         password: 'matkhau123',
       });
 
+      expect(users.createQueryBuilder).toHaveBeenCalledWith('user');
       expect(result.accessToken).toBe('token');
       expect(result.refreshToken).toMatch(/^[0-9a-f]{64}$/);
       expect(jwt.signAsync).toHaveBeenCalledWith({
@@ -128,7 +140,8 @@ describe('AuthService', () => {
     });
 
     it('sai mật khẩu và sai email trả cùng một lỗi INVALID_CREDENTIALS', async () => {
-      users.findOneBy.mockResolvedValueOnce(user).mockResolvedValueOnce(null);
+      const qb = mockUserByEmail(user);
+      qb.getOne.mockResolvedValueOnce(user).mockResolvedValueOnce(null);
 
       const wrongPassword = await service
         .login({ email: 'a@x.com', password: 'sai' })
