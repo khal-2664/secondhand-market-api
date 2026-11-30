@@ -8,6 +8,7 @@ import { IsNull, QueryFailedError, Repository } from 'typeorm';
 import { AppError } from '../common/app-error';
 import { expiresInToMs } from '../common/constants/auth';
 import { PG_UNIQUE_VIOLATION } from '../common/constants/postgres-error-codes';
+import { toStringOrEmpty, toTrimmedString } from '../common/utils/string.util';
 import { RefreshToken } from '../entities/refresh-token.entity';
 import { User } from '../entities/user.entity';
 import {
@@ -30,9 +31,9 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto): Promise<PublicUser> {
-    const name = typeof dto?.name === 'string' ? dto.name.trim() : '';
+    const name = toTrimmedString(dto?.name);
     const email = normalizeEmail(dto?.email);
-    const password = typeof dto?.password === 'string' ? dto.password : '';
+    const password = toStringOrEmpty(dto?.password);
     if (!name || !email || !password) {
       throw new AppError(
         'VALIDATION_ERROR',
@@ -64,7 +65,7 @@ export class AuthService {
 
   async login(dto: LoginDto): Promise<AuthTokens> {
     const email = normalizeEmail(dto?.email);
-    const password = typeof dto?.password === 'string' ? dto.password : '';
+    const password = toStringOrEmpty(dto?.password);
     const user = email
       ? await this.users
           .createQueryBuilder('user')
@@ -93,10 +94,11 @@ export class AuthService {
       'Refresh token không hợp lệ, đã hết hạn hoặc đã bị thu hồi',
       HttpStatus.UNAUTHORIZED,
     );
-    if (typeof refreshToken !== 'string' || !refreshToken) throw invalid;
+    const token = toStringOrEmpty(refreshToken);
+    if (!token) throw invalid;
 
     const stored = await this.refreshTokens.findOneBy({
-      tokenHash: sha256(refreshToken),
+      tokenHash: sha256(token),
     });
     if (!stored || stored.revokedAt || stored.expiresAt <= new Date()) {
       throw invalid;
