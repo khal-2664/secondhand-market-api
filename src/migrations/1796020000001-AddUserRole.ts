@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class AddUserRole1795606047017 implements MigrationInterface {
-  name = 'AddUserRole1795606047017';
+export class AddUserRole1796020000001 implements MigrationInterface {
+  name = 'AddUserRole1796020000001';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

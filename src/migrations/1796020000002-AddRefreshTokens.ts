@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class AddRefreshTokens1795606318976 implements MigrationInterface {
-  name = 'AddRefreshTokens1795606318976';
+export class AddRefreshTokens1796020000002 implements MigrationInterface {
+  name = 'AddRefreshTokens1796020000002';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
