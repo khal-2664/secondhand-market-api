@@ -66,13 +66,7 @@ export class AuthService {
   async login(dto: LoginDto): Promise<AuthTokens> {
     const email = normalizeEmail(dto?.email);
     const password = toStringOrEmpty(dto?.password);
-    const user = email
-      ? await this.users
-          .createQueryBuilder('user')
-          .addSelect('user.passwordHash')
-          .where('user.email = :email', { email })
-          .getOne()
-      : null;
+    const user = email ? await this.findUserWithPasswordByEmail(email) : null;
     const ok = await bcrypt.compare(
       password,
       user?.passwordHash ?? DUMMY_PASSWORD_HASH,
@@ -97,19 +91,10 @@ export class AuthService {
     const token = toStringOrEmpty(refreshToken);
     if (!token) throw invalid;
 
-    const stored = await this.refreshTokens.findOneBy({
-      tokenHash: sha256(token),
-    });
-    if (!stored || stored.revokedAt || stored.expiresAt <= new Date()) {
+    const stored = await this.findActiveRefreshToken(token);
+    if (!stored || !(await this.revokeActiveRefreshToken(stored.id))) {
       throw invalid;
     }
-
-    // thu hồi có điều kiện để hai request dùng cùng token không cùng qua được
-    const revoked = await this.refreshTokens.update(
-      { id: stored.id, revokedAt: IsNull() },
-      { revokedAt: new Date() },
-    );
-    if (!revoked.affected) throw invalid;
 
     const user = await this.users.findOneBy({ id: stored.userId });
     if (!user) throw invalid;
@@ -135,23 +120,52 @@ export class AuthService {
       role: user.role,
     };
     const accessToken = await this.jwt.signAsync(payload);
+    const refreshToken = await this.createRefreshToken(user.id);
+    return { accessToken, refreshToken };
+  }
 
+  private async createRefreshToken(userId: string): Promise<string> {
     const refreshToken = randomBytes(REFRESH_TOKEN_BYTES).toString('hex');
+    const ttlMs = expiresInToMs(
+      this.config.getOrThrow<string>('JWT_REFRESH_EXPIRES_IN'),
+    );
     await this.refreshTokens.save(
       this.refreshTokens.create({
-        userId: user.id,
+        userId,
         tokenHash: sha256(refreshToken),
-        expiresAt: new Date(
-          Date.now() +
-            expiresInToMs(
-              this.config.getOrThrow<string>('JWT_REFRESH_EXPIRES_IN'),
-            ),
-        ),
+        expiresAt: new Date(Date.now() + ttlMs),
         revokedAt: null,
       }),
     );
+    return refreshToken;
+  }
 
-    return { accessToken, refreshToken };
+  private findUserWithPasswordByEmail(email: string): Promise<User | null> {
+    return this.users
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.email = :email', { email })
+      .getOne();
+  }
+
+  private async findActiveRefreshToken(
+    token: string,
+  ): Promise<RefreshToken | null> {
+    const stored = await this.refreshTokens.findOneBy({
+      tokenHash: sha256(token),
+    });
+    if (!stored || stored.revokedAt || stored.expiresAt <= new Date()) {
+      return null;
+    }
+    return stored;
+  }
+
+  private async revokeActiveRefreshToken(id: string): Promise<boolean> {
+    const result = await this.refreshTokens.update(
+      { id, revokedAt: IsNull() },
+      { revokedAt: new Date() },
+    );
+    return Boolean(result.affected);
   }
 }
 
