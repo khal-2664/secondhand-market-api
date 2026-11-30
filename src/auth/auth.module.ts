@@ -16,8 +16,18 @@ import { RolesGuard } from './guards/roles.guard';
   imports: [
     TypeOrmModule.forFeature([User, RefreshToken]),
     // giới hạn chung; login và register đặt giới hạn chặt hơn bằng @Throttle
-    ThrottlerModule.forRoot({
-      throttlers: [{ name: 'short', ttl: 10_000, limit: 30 }],
+    ThrottlerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        throttlers: [
+          {
+            name: 'short',
+            ttl: config.getOrThrow<number>('THROTTLE_TTL_MS'),
+            limit: config.getOrThrow<number>('THROTTLE_LIMIT'),
+          },
+        ],
+      }),
     }),
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -25,9 +35,8 @@ import { RolesGuard } from './guards/roles.guard';
       useFactory: (config: ConfigService) => ({
         secret: config.getOrThrow<string>('JWT_SECRET'),
         signOptions: {
-          expiresIn: config.get<string>(
+          expiresIn: config.getOrThrow<string>(
             'JWT_EXPIRES_IN',
-            '15m',
           ) as JwtSignOptions['expiresIn'],
         },
       }),

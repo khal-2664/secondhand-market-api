@@ -1,4 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { createHash } from 'node:crypto';
@@ -20,6 +21,12 @@ describe('AuthService', () => {
     save: jest.fn(async (data: Record<string, unknown>) => data),
   };
   const jwt = { signAsync: jest.fn() };
+  const config = {
+    getOrThrow: jest.fn((key: string) => {
+      if (key === 'JWT_REFRESH_EXPIRES_IN') return '7d';
+      throw new Error(key);
+    }),
+  };
   let service: AuthService;
 
   beforeEach(() => {
@@ -28,6 +35,7 @@ describe('AuthService', () => {
       users as never,
       refreshTokens as never,
       jwt as unknown as JwtService,
+      config as unknown as ConfigService,
     );
   });
 

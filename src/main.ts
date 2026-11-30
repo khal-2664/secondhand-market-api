@@ -14,7 +14,7 @@ async function bootstrap() {
   app.use(helmet());
   app.enableCors({
     origin: config
-      .get<string>('CORS_ORIGINS', '')
+      .getOrThrow<string>('CORS_ORIGINS')
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),

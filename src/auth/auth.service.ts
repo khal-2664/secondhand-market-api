@@ -1,10 +1,12 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes } from 'node:crypto';
 import { IsNull, QueryFailedError, Repository } from 'typeorm';
 import { AppError } from '../common/app-error';
+import { expiresInToMs } from '../common/constants/auth';
 import { RefreshToken } from '../entities/refresh-token.entity';
 import { User } from '../entities/user.entity';
 import type { AuthTokens, JwtPayload, PublicUser } from './auth.types';
@@ -17,7 +19,6 @@ const PG_UNIQUE_VIOLATION = '23505';
 // giống trường hợp sai mật khẩu
 const DUMMY_HASH = bcrypt.hashSync('dummy-password', BCRYPT_COST);
 const REFRESH_TOKEN_BYTES = 32;
-const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class AuthService {
@@ -26,6 +27,7 @@ export class AuthService {
     @InjectRepository(RefreshToken)
     private readonly refreshTokens: Repository<RefreshToken>,
     private readonly jwt: JwtService,
+    private readonly config: ConfigService,
   ) {}
 
   async register(dto: RegisterDto): Promise<PublicUser> {
@@ -129,7 +131,10 @@ export class AuthService {
       this.refreshTokens.create({
         userId: user.id,
         tokenHash: sha256(refreshToken),
-        expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+        expiresAt: new Date(
+          Date.now() +
+            expiresInToMs(this.config.getOrThrow<string>('JWT_REFRESH_EXPIRES_IN')),
+        ),
         revokedAt: null,
       }),
     );

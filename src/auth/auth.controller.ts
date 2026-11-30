@@ -13,6 +13,10 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import {
+  DEFAULT_THROTTLE_AUTH_LIMIT,
+  DEFAULT_THROTTLE_TTL_MS,
+} from '../common/constants/auth';
 import { AuthService } from './auth.service';
 import type { AuthTokens, JwtPayload, PublicUser } from './auth.types';
 import { CurrentUser } from './decorators/current-user.decorator';
@@ -27,7 +31,9 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public()
-  @Throttle({ short: { ttl: 10_000, limit: 5 } })
+  @Throttle({
+    short: { ttl: DEFAULT_THROTTLE_TTL_MS, limit: DEFAULT_THROTTLE_AUTH_LIMIT },
+  })
   @Post('register')
   @ApiOperation({ summary: 'Đăng ký tài khoản mới' })
   @ApiResponse({ status: 201, description: 'Tạo tài khoản thành công' })
@@ -42,7 +48,9 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ short: { ttl: 10_000, limit: 5 } })
+  @Throttle({
+    short: { ttl: DEFAULT_THROTTLE_TTL_MS, limit: DEFAULT_THROTTLE_AUTH_LIMIT },
+  })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Đăng nhập lấy access token' })
