@@ -30,6 +30,7 @@ async function bootstrap() {
     .addTag('auth', 'Đăng ký, đăng nhập và tài khoản hiện tại')
     .addTag('users', 'Quản lý người dùng (quản trị viên)')
     .addTag('health', 'Kiểm tra trạng thái hệ thống')
+    .addTag('categories', 'Danh mục tin đăng')
     .addTag('posts', 'Tin đăng')
     .addTag('orders', 'Đơn mua')
     .build();
