@@ -15,7 +15,6 @@ import { RolesGuard } from './guards/roles.guard';
 @Module({
   imports: [
     TypeOrmModule.forFeature([User, RefreshToken]),
-    // giới hạn chung; login và register đặt giới hạn chặt hơn bằng @Throttle
     ThrottlerModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -45,8 +44,6 @@ import { RolesGuard } from './guards/roles.guard';
   controllers: [AuthController],
   providers: [
     AuthService,
-    // guard toàn cục khai ở đây vì JwtAuthGuard cần JwtService của JwtModule
-    // thứ tự khai báo là thứ tự chạy: JwtAuthGuard gắn req.user trước khi RolesGuard đọc
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

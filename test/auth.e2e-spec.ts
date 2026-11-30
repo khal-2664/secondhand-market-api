@@ -5,6 +5,7 @@ import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
 import { AppModule } from './../src/app.module';
 import { AllExceptionsFilter } from './../src/common/all-exceptions.filter';
+import { DEFAULT_THROTTLE_TTL_MS } from './../src/common/constants/auth';
 
 describe('Auth (e2e)', () => {
   let app: INestApplication<App>;
@@ -28,6 +29,9 @@ describe('Auth (e2e)', () => {
     await dataSource.query('DELETE FROM users WHERE email = $1', [email]);
     await app.close();
   });
+
+  const waitForThrottleReset = () =>
+    new Promise((r) => setTimeout(r, DEFAULT_THROTTLE_TTL_MS + 500));
 
   const login = (body: object) =>
     request(app.getHttpServer()).post('/v1/auth/login').send(body);
@@ -123,7 +127,7 @@ describe('Auth (e2e)', () => {
   });
 
   it('xoay refresh token: token cũ dùng lại trả 401, token mới vẫn dùng được', async () => {
-    await new Promise((r) => setTimeout(r, 10_500)); // hết cửa sổ giới hạn login
+    await waitForThrottleReset();
     const server = app.getHttpServer();
     const first = await login({ email, password }).expect(200);
     expect(first.body.refreshToken).toMatch(/^[0-9a-f]{64}$/);
@@ -147,7 +151,7 @@ describe('Auth (e2e)', () => {
   }, 20_000);
 
   it('login vượt giới hạn trả 429 kèm Retry-After-short, health không bị giới hạn', async () => {
-    await new Promise((r) => setTimeout(r, 10_500));
+    await waitForThrottleReset();
     const statuses: number[] = [];
     let last: request.Response | undefined;
     for (let i = 0; i < 6; i++) {
