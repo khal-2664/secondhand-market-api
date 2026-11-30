@@ -6,7 +6,6 @@ import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'node:crypto';
 import { IsNull, Repository } from 'typeorm';
 import { AppError } from '../common/app-error';
-import { expiresInToMs } from '../common/constants/auth';
 import { isUniqueViolation } from '../common/utils/db-error.util';
 import { sha256 } from '../common/utils/hash.util';
 import {
@@ -14,6 +13,7 @@ import {
   toStringOrEmpty,
   toTrimmedString,
 } from '../common/utils/string.util';
+import { expiresInToMs } from '../common/utils/time.util';
 import { RefreshToken } from '../entities/refresh-token.entity';
 import { User } from '../entities/user.entity';
 import {
