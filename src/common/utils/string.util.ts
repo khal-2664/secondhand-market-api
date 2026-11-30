@@ -9,3 +9,7 @@ export function toTrimmedString(value: unknown): string {
 export function normalizeEmail(value: unknown): string {
   return toTrimmedString(value).toLowerCase();
 }
+
+export function trimIfString(value: unknown): unknown {
+  return typeof value === 'string' ? value.trim() : value;
+}

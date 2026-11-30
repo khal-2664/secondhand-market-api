@@ -1,10 +1,10 @@
-import { INestApplication, VersioningType } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
 import { AppModule } from './../src/app.module';
-import { AllExceptionsFilter } from './../src/common/all-exceptions.filter';
+import { setupApp } from './../src/app.setup';
 import { DEFAULT_THROTTLE_TTL_MS } from './../src/common/constants/auth';
 
 describe('Auth (e2e)', () => {
@@ -19,8 +19,7 @@ describe('Auth (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalFilters(new AllExceptionsFilter());
-    app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
+    setupApp(app);
     await app.init();
     dataSource = app.get(DataSource);
   });
