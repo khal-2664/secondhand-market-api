@@ -1,4 +1,11 @@
-import { Controller, Get } from '@nestjs/common';
+import {
+  ClassSerializerInterceptor,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  UseInterceptors,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -7,6 +14,7 @@ import {
 } from '@nestjs/swagger';
 import type { PublicUser } from '../auth/auth.types';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { User } from '../entities/user.entity';
 import { UserRole } from '../enums/user-role.enum';
 import { UsersService } from './users.service';
 
@@ -30,5 +38,30 @@ export class UsersController {
   })
   findAll(): Promise<PublicUser[]> {
     return this.usersService.findAll();
+  }
+
+  @Get(':id')
+  @Roles(UserRole.Admin)
+  @UseInterceptors(ClassSerializerInterceptor)
+  @ApiOperation({ summary: 'Chi tiết người dùng (chỉ quản trị viên)' })
+  @ApiResponse({
+    status: 200,
+    description: 'Thông tin người dùng, không có passwordHash',
+  })
+  @ApiResponse({ status: 400, description: 'id không phải UUID' })
+  @ApiResponse({
+    status: 401,
+    description: 'Chưa đăng nhập hoặc token không hợp lệ',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Không phải quản trị viên (FORBIDDEN_ROLE)',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Không có người dùng (USER_NOT_FOUND)',
+  })
+  findOne(@Param('id', ParseUUIDPipe) id: string): Promise<User> {
+    return this.usersService.findOne(id);
   }
 }
