@@ -9,7 +9,7 @@ export class RegisterDto {
   email: string;
 
   @ApiProperty({
-    example: '<L:IS6zXxH1)',
+    example: 'Wd7$kPz3Lq!e',
     description: `Ít nhất ${PASSWORD_MIN_LENGTH} ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt`,
   })
   password: string;

@@ -2,15 +2,15 @@ import { isStrongPassword } from './password.util';
 
 describe('password.util', () => {
   it('mật khẩu đủ chữ hoa, chữ thường, số, ký tự đặc biệt và độ dài là mạnh', () => {
-    expect(isStrongPassword('<L:IS6zXxH1)')).toBe(true);
+    expect(isStrongPassword('Wd7$kPz3Lq!e')).toBe(true);
   });
 
   it.each([
-    ['ngắn hơn 8 ký tự', '<L:I6z'],
-    ['thiếu chữ hoa', '<l:is6zxxh1)'],
-    ['thiếu chữ thường', '<L:IS6ZXXH1)'],
-    ['thiếu chữ số', '<L:ISrzXxHq)'],
-    ['thiếu ký tự đặc biệt', 'LkIS6zXxH1'],
+    ['ngắn hơn 8 ký tự', 'Wd7$kP'],
+    ['thiếu chữ hoa', 'wd7$kpz3lq!e'],
+    ['thiếu chữ thường', 'WD7$KPZ3LQ!E'],
+    ['thiếu chữ số', 'Wdx$kPzyLq!e'],
+    ['thiếu ký tự đặc biệt', 'Wd7kPz3Lqre'],
   ])('%s là yếu', (_case, password) => {
     expect(isStrongPassword(password)).toBe(false);
   });

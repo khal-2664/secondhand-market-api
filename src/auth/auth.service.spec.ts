@@ -52,7 +52,7 @@ describe('AuthService', () => {
       const result = await service.register({
         name: ' An ',
         email: 'An@Example.com',
-        password: '<L:IS6zXxH1)',
+        password: 'Wd7$kPz3Lq!e',
       });
 
       expect(result).toEqual({
@@ -65,7 +65,7 @@ describe('AuthService', () => {
       expect(saved.passwordHash).toMatch(/^\$2b\$10\$/);
       expect(saved.passwordHash).toHaveLength(60);
       await expect(
-        bcrypt.compare('<L:IS6zXxH1)', saved.passwordHash),
+        bcrypt.compare('Wd7$kPz3Lq!e', saved.passwordHash),
       ).resolves.toBe(true);
     });
 
@@ -76,7 +76,7 @@ describe('AuthService', () => {
         service.register({
           name: 'An',
           email: 'a@x.com',
-          password: '<L:IS6zXxH1)',
+          password: 'Wd7$kPz3Lq!e',
         }),
       ).rejects.toMatchObject({
         code: 'EMAIL_TAKEN',
@@ -85,7 +85,7 @@ describe('AuthService', () => {
       expect(users.save).not.toHaveBeenCalled();
     });
 
-    it.each(['lis6zxxh1x', 'LkIS6zXxH1', '<L:IS6ZXXH1)', '<L:I6z'])(
+    it.each(['wd7kpz3lqe', 'Wd7kPz3Lqre', 'WD7$KPZ3LQ!E', 'Wd7$kP'])(
       'mật khẩu yếu %s trả 400 VALIDATION_ERROR',
       async (password) => {
         await expect(
@@ -118,7 +118,7 @@ describe('AuthService', () => {
     return qb;
   }
   describe('login', () => {
-    const hash = bcrypt.hashSync('<L:IS6zXxH1)', 4);
+    const hash = bcrypt.hashSync('Wd7$kPz3Lq!e', 4);
     const user = {
       id: 'u1',
       email: 'a@x.com',
@@ -132,7 +132,7 @@ describe('AuthService', () => {
 
       const result = await service.login({
         email: 'a@x.com',
-        password: '<L:IS6zXxH1)',
+        password: 'Wd7$kPz3Lq!e',
       });
 
       expect(users.createQueryBuilder).toHaveBeenCalledWith('user');
@@ -163,7 +163,7 @@ describe('AuthService', () => {
         .login({ email: 'a@x.com', password: 'sai' })
         .catch((e: AppError) => e);
       const wrongEmail = await service
-        .login({ email: 'khongco@x.com', password: '<L:IS6zXxH1)' })
+        .login({ email: 'khongco@x.com', password: 'Wd7$kPz3Lq!e' })
         .catch((e: AppError) => e);
 
       expect(wrongPassword).toBeInstanceOf(AppError);
