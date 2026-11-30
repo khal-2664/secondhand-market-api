@@ -1,3 +1,11 @@
+import {
+  DEFAULT_CORS_ORIGINS,
+  DEFAULT_JWT_EXPIRES_IN,
+  DEFAULT_REFRESH_EXPIRES_IN,
+  DEFAULT_THROTTLE_AUTH_LIMIT,
+  DEFAULT_THROTTLE_LIMIT,
+  DEFAULT_THROTTLE_TTL_MS,
+} from '../common/constants/auth';
 import { DEFAULT_PRICE_LIMIT } from '../common/constants/price';
 import { validateEnv } from './env.schema';
 
@@ -7,6 +15,7 @@ const valid = {
   DB_USERNAME: 'postgres',
   DB_PASSWORD: 'postgres',
   DB_NAME: 'secondhand_market',
+  JWT_SECRET: 'dev-only-change-me-use-a-long-random-secret',
 };
 
 describe('validateEnv', () => {
@@ -17,6 +26,12 @@ describe('validateEnv', () => {
     expect(result.DB_PORT).toBe(5432);
     expect(result.DB_NAME).toBe('secondhand_market');
     expect(result.MAX_PRICE).toBe(DEFAULT_PRICE_LIMIT);
+    expect(result.JWT_EXPIRES_IN).toBe(DEFAULT_JWT_EXPIRES_IN);
+    expect(result.JWT_REFRESH_EXPIRES_IN).toBe(DEFAULT_REFRESH_EXPIRES_IN);
+    expect(result.CORS_ORIGINS).toBe(DEFAULT_CORS_ORIGINS);
+    expect(result.THROTTLE_TTL_MS).toBe(DEFAULT_THROTTLE_TTL_MS);
+    expect(result.THROTTLE_LIMIT).toBe(DEFAULT_THROTTLE_LIMIT);
+    expect(result.THROTTLE_AUTH_LIMIT).toBe(DEFAULT_THROTTLE_AUTH_LIMIT);
   });
 
   it('đọc MAX_PRICE là số nguyên dương', () => {
@@ -35,6 +50,17 @@ describe('validateEnv', () => {
     );
     const { DB_NAME: _, ...rest } = valid;
     expect(() => validateEnv(rest)).toThrow(/Thiếu biến môi trường DB_NAME/);
+  });
+
+  it('ném lỗi tiếng Việt khi thiếu JWT_SECRET', () => {
+    const { JWT_SECRET: _, ...rest } = valid;
+    expect(() => validateEnv(rest)).toThrow(/Thiếu biến môi trường JWT_SECRET/);
+  });
+
+  it('ném lỗi tiếng Việt khi JWT_EXPIRES_IN sai định dạng', () => {
+    expect(() => validateEnv({ ...valid, JWT_EXPIRES_IN: '15min' })).toThrow(
+      /JWT_EXPIRES_IN phải có dạng số và đơn vị s, m, h hoặc d/,
+    );
   });
 
   it('ném lỗi tiếng Việt khi MAX_PRICE không phải số nguyên dương', () => {

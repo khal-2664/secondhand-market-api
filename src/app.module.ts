@@ -4,6 +4,7 @@ import { validateEnv } from './config/env.schema';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AuthModule } from './auth/auth.module';
 import {
   currencyProvider,
   priceLimitProvider,
@@ -12,6 +13,7 @@ import { ShutdownService } from './common/shutdown.service';
 import { buildTypeOrmOptions } from './database/typeorm.options';
 import { HealthModule } from './health/health.module';
 import { SeedModule } from './seed/seed.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -20,8 +22,10 @@ import { SeedModule } from './seed/seed.module';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => buildTypeOrmOptions(config),
     }),
+    AuthModule,
     HealthModule,
     SeedModule,
+    UsersModule,
   ],
   controllers: [AppController],
   providers: [

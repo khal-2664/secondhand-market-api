@@ -3,7 +3,9 @@ import {
   PASSWORD_HASH_LENGTH,
   USER_EMAIL_MAX_LENGTH,
   USER_NAME_MAX_LENGTH,
+  USER_ROLE_MAX_LENGTH,
 } from '../common/constants/column-lengths';
+import { UserRole } from '../enums/user-role.enum';
 import { AbstractEntity } from './abstract.entity';
 
 @Entity({ name: 'users' })
@@ -34,4 +36,11 @@ export class User extends AbstractEntity {
     },
   })
   rating: number;
+
+  @Column({
+    type: 'varchar',
+    length: USER_ROLE_MAX_LENGTH,
+    default: UserRole.Member,
+  })
+  role: UserRole;
 }
