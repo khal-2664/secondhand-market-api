@@ -11,7 +11,7 @@ describe('Auth (e2e)', () => {
   let app: INestApplication<App>;
   let dataSource: DataSource;
   const email = `e2e.auth.${Date.now()}@example.com`;
-  const password = 'Matkhau@123';
+  const password = '<L:IS6zXxH1)';
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -56,7 +56,7 @@ describe('Auth (e2e)', () => {
 
     const weak = await request(app.getHttpServer())
       .post('/v1/auth/register')
-      .send({ name: 'E2E', email: `weak.${email}`, password: 'matkhau123' })
+      .send({ name: 'E2E', email: `weak.${email}`, password: 'lis6zxxh1x' })
       .expect(400);
     expect(weak.body.code).toBe('VALIDATION_ERROR');
   });

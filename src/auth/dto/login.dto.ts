@@ -4,6 +4,6 @@ export class LoginDto {
   @ApiProperty({ example: 'a@example.com' })
   email: string;
 
-  @ApiProperty({ example: 'Matkhau@123' })
+  @ApiProperty({ example: '<L:IS6zXxH1)' })
   password: string;
 }
