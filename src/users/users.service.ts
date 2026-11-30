@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { toPublicUser } from '../auth/auth.service';
+import { toPublicUser } from '../auth/auth.mapper';
 import type { PublicUser } from '../auth/auth.types';
 import { User } from '../entities/user.entity';
 

@@ -1,4 +1,8 @@
-import { toStringOrEmpty, toTrimmedString } from './string.util';
+import {
+  normalizeEmail,
+  toStringOrEmpty,
+  toTrimmedString,
+} from './string.util';
 
 describe('string.util', () => {
   it('toStringOrEmpty giữ nguyên chuỗi, giá trị khác chuỗi trả rỗng', () => {
@@ -10,5 +14,10 @@ describe('string.util', () => {
   it('toTrimmedString bỏ khoảng trắng hai đầu', () => {
     expect(toTrimmedString('  An  ')).toBe('An');
     expect(toTrimmedString(null)).toBe('');
+  });
+
+  it('normalizeEmail bỏ khoảng trắng và chuyển chữ thường', () => {
+    expect(normalizeEmail(' An@Example.COM ')).toBe('an@example.com');
+    expect(normalizeEmail(undefined)).toBe('');
   });
 });

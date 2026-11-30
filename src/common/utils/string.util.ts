@@ -5,3 +5,7 @@ export function toStringOrEmpty(value: unknown): string {
 export function toTrimmedString(value: unknown): string {
   return toStringOrEmpty(value).trim();
 }
+
+export function normalizeEmail(value: unknown): string {
+  return toTrimmedString(value).toLowerCase();
+}

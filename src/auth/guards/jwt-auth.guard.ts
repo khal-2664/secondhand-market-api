@@ -7,6 +7,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { AppError } from '../../common/app-error';
+import { invalidTokenError } from '../auth.errors';
 import type { AuthRequest, JwtPayload } from '../auth.types';
 import { IS_PUBLIC } from '../decorators/public.decorator';
 
@@ -37,11 +38,7 @@ export class JwtAuthGuard implements CanActivate {
     try {
       req.user = await this.jwt.verifyAsync<JwtPayload>(token);
     } catch {
-      throw new AppError(
-        'INVALID_TOKEN',
-        'Token không hợp lệ hoặc đã hết hạn',
-        HttpStatus.UNAUTHORIZED,
-      );
+      throw invalidTokenError();
     }
     return true;
   }

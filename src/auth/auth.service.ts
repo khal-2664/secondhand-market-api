@@ -3,12 +3,17 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
-import { createHash, randomBytes } from 'node:crypto';
-import { IsNull, QueryFailedError, Repository } from 'typeorm';
+import { randomBytes } from 'node:crypto';
+import { IsNull, Repository } from 'typeorm';
 import { AppError } from '../common/app-error';
 import { expiresInToMs } from '../common/constants/auth';
-import { PG_UNIQUE_VIOLATION } from '../common/constants/postgres-error-codes';
-import { toStringOrEmpty, toTrimmedString } from '../common/utils/string.util';
+import { isUniqueViolation } from '../common/utils/db-error.util';
+import { sha256 } from '../common/utils/hash.util';
+import {
+  normalizeEmail,
+  toStringOrEmpty,
+  toTrimmedString,
+} from '../common/utils/string.util';
 import { RefreshToken } from '../entities/refresh-token.entity';
 import { User } from '../entities/user.entity';
 import {
@@ -16,6 +21,13 @@ import {
   DUMMY_PASSWORD_HASH,
   REFRESH_TOKEN_BYTES,
 } from './auth.constants';
+import {
+  emailTakenError,
+  invalidCredentialsError,
+  invalidRefreshTokenError,
+  invalidTokenError,
+} from './auth.errors';
+import { toPublicUser } from './auth.mapper';
 import type { AuthTokens, JwtPayload, PublicUser } from './auth.types';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -43,7 +55,7 @@ export class AuthService {
     }
 
     if (await this.users.existsBy({ email })) {
-      throw emailTaken();
+      throw emailTakenError();
     }
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
@@ -53,11 +65,8 @@ export class AuthService {
       );
       return toPublicUser(user);
     } catch (err) {
-      if (
-        err instanceof QueryFailedError &&
-        (err.driverError as { code?: string })?.code === PG_UNIQUE_VIOLATION
-      ) {
-        throw emailTaken();
+      if (isUniqueViolation(err)) {
+        throw emailTakenError();
       }
       throw err;
     }
@@ -72,43 +81,30 @@ export class AuthService {
       user?.passwordHash ?? DUMMY_PASSWORD_HASH,
     );
     if (!user || !ok) {
-      throw new AppError(
-        'INVALID_CREDENTIALS',
-        'Email hoặc mật khẩu không đúng',
-        HttpStatus.UNAUTHORIZED,
-      );
+      throw invalidCredentialsError();
     }
 
     return this.issueTokens(user);
   }
 
   async refresh(refreshToken: unknown): Promise<AuthTokens> {
-    const invalid = new AppError(
-      'INVALID_REFRESH_TOKEN',
-      'Refresh token không hợp lệ, đã hết hạn hoặc đã bị thu hồi',
-      HttpStatus.UNAUTHORIZED,
-    );
     const token = toStringOrEmpty(refreshToken);
-    if (!token) throw invalid;
+    if (!token) throw invalidRefreshTokenError();
 
     const stored = await this.findActiveRefreshToken(token);
     if (!stored || !(await this.revokeActiveRefreshToken(stored.id))) {
-      throw invalid;
+      throw invalidRefreshTokenError();
     }
 
     const user = await this.users.findOneBy({ id: stored.userId });
-    if (!user) throw invalid;
+    if (!user) throw invalidRefreshTokenError();
     return this.issueTokens(user);
   }
 
   async me(userId: string): Promise<PublicUser> {
     const user = await this.users.findOneBy({ id: userId });
     if (!user) {
-      throw new AppError(
-        'INVALID_TOKEN',
-        'Token không hợp lệ hoặc đã hết hạn',
-        HttpStatus.UNAUTHORIZED,
-      );
+      throw invalidTokenError();
     }
     return toPublicUser(user);
   }
@@ -167,24 +163,4 @@ export class AuthService {
     );
     return Boolean(result.affected);
   }
-}
-
-export function toPublicUser(user: User): PublicUser {
-  return { id: user.id, name: user.name, email: user.email, role: user.role };
-}
-
-function sha256(value: string): string {
-  return createHash('sha256').update(value).digest('hex');
-}
-
-function normalizeEmail(value: unknown): string {
-  return typeof value === 'string' ? value.trim().toLowerCase() : '';
-}
-
-function emailTaken(): AppError {
-  return new AppError(
-    'EMAIL_TAKEN',
-    'Email đã được sử dụng',
-    HttpStatus.CONFLICT,
-  );
 }
