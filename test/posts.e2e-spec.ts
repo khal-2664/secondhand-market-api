@@ -67,6 +67,11 @@ describe('Posts và Categories (e2e)', () => {
     for (const who of Object.keys(emails) as (keyof typeof emails)[]) {
       await loginAs(who);
     }
+
+    const [category]: { id: string }[] = await dataSource.query(
+      'SELECT id FROM categories ORDER BY name ASC LIMIT 1',
+    );
+    categoryId = category.id;
   });
 
   afterAll(async () => {
@@ -90,7 +95,6 @@ describe('Posts và Categories (e2e)', () => {
     );
     expect(names.length).toBeGreaterThan(0);
     expect(names).toEqual(sorted.map((c) => c.name));
-    categoryId = res.body.data[0].id;
   });
 
   it('price -5 trả 400, details.message là mảng; trường lạ status bị từ chối', async () => {
