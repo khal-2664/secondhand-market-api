@@ -165,6 +165,24 @@ describe('Posts và Categories (e2e)', () => {
     expect(ok.body.data.price).toBe(2_000_000);
   });
 
+  it.each(['title', 'description', 'price', 'categoryId'])(
+    'PATCH với %s là null trả 400, tin không bị đổi',
+    async (field) => {
+      const created = await createPost(tokens.owner, validPost()).expect(201);
+      const id = created.body.data.id;
+
+      const res = await request(server())
+        .patch(`/v1/posts/${id}`)
+        .set(auth(tokens.owner))
+        .send({ [field]: null })
+        .expect(400);
+      expect(res.body.message).toContain(field);
+
+      const after = await request(server()).get(`/v1/posts/${id}`).expect(200);
+      expect(after.body.data[field]).toEqual(created.body.data[field]);
+    },
+  );
+
   it('tin sold thì chủ tin PATCH cũng trả 403 POST_SOLD', async () => {
     const created = await createPost(tokens.owner, validPost()).expect(201);
     const id = created.body.data.id;
