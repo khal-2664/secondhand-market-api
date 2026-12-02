@@ -5,13 +5,12 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
-import {
-  currencyProvider,
-  priceLimitProvider,
-} from './common/business.providers';
+import { CategoriesModule } from './categories/categories.module';
+import { BusinessModule } from './common/business.module';
 import { ShutdownService } from './common/shutdown.service';
 import { buildTypeOrmOptions } from './database/typeorm.options';
 import { HealthModule } from './health/health.module';
+import { PostsModule } from './posts/posts.module';
 import { SeedModule } from './seed/seed.module';
 import { UsersModule } from './users/users.module';
 
@@ -22,17 +21,15 @@ import { UsersModule } from './users/users.module';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => buildTypeOrmOptions(config),
     }),
+    BusinessModule,
     AuthModule,
+    CategoriesModule,
     HealthModule,
+    PostsModule,
     SeedModule,
     UsersModule,
   ],
   controllers: [AppController],
-  providers: [
-    AppService,
-    currencyProvider,
-    priceLimitProvider,
-    ShutdownService,
-  ],
+  providers: [AppService, ShutdownService],
 })
 export class AppModule {}

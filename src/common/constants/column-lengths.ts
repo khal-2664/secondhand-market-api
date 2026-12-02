@@ -3,6 +3,6 @@ export const USER_EMAIL_MAX_LENGTH = 255;
 export const PASSWORD_HASH_LENGTH = 255;
 export const CATEGORY_NAME_MAX_LENGTH = 100;
 export const CATEGORY_SLUG_MAX_LENGTH = 100;
-export const POST_TITLE_MAX_LENGTH = 255;
+export const POST_TITLE_MAX_LENGTH = 200;
 export const USER_ROLE_MAX_LENGTH = 20;
 export const REFRESH_TOKEN_HASH_LENGTH = 64;

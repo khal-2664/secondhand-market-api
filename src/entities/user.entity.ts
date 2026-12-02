@@ -1,3 +1,4 @@
+import { Exclude } from 'class-transformer';
 import { Check, Column, Entity } from 'typeorm';
 import {
   PASSWORD_HASH_LENGTH,
@@ -17,6 +18,7 @@ export class User extends AbstractEntity {
   @Column({ type: 'varchar', length: USER_EMAIL_MAX_LENGTH, unique: true })
   email: string;
 
+  @Exclude()
   @Column({
     name: 'password_hash',
     type: 'varchar',

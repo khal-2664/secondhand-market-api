@@ -1,19 +1,13 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'node:crypto';
 import { IsNull, Repository } from 'typeorm';
-import { AppError } from '../common/app-error';
 import { isUniqueViolation } from '../common/utils/db-error.util';
 import { sha256 } from '../common/utils/hash.util';
-import { isStrongPassword } from '../common/utils/password.util';
-import {
-  normalizeEmail,
-  toStringOrEmpty,
-  toTrimmedString,
-} from '../common/utils/string.util';
+import { normalizeEmail, toStringOrEmpty } from '../common/utils/string.util';
 import { expiresInToMs } from '../common/utils/time.util';
 import { RefreshToken } from '../entities/refresh-token.entity';
 import { User } from '../entities/user.entity';
@@ -27,7 +21,6 @@ import {
   invalidCredentialsError,
   invalidRefreshTokenError,
   invalidTokenError,
-  weakPasswordError,
 } from './auth.errors';
 import { toPublicUser } from './auth.mapper';
 import type { AuthTokens, JwtPayload, PublicUser } from './auth.types';
@@ -45,20 +38,8 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto): Promise<PublicUser> {
-    const name = toTrimmedString(dto?.name);
-    const email = normalizeEmail(dto?.email);
-    const password = toStringOrEmpty(dto?.password);
-    if (!name || !email || !password) {
-      throw new AppError(
-        'VALIDATION_ERROR',
-        'Cần nhập đủ tên, email và mật khẩu',
-        HttpStatus.BAD_REQUEST,
-      );
-    }
-    if (!isStrongPassword(password)) {
-      throw weakPasswordError();
-    }
-
+    const { name, password } = dto;
+    const email = normalizeEmail(dto.email);
     if (await this.users.existsBy({ email })) {
       throw emailTakenError();
     }
@@ -78,11 +59,11 @@ export class AuthService {
   }
 
   async login(dto: LoginDto): Promise<AuthTokens> {
-    const email = normalizeEmail(dto?.email);
-    const password = toStringOrEmpty(dto?.password);
-    const user = email ? await this.findUserWithPasswordByEmail(email) : null;
+    const user = await this.findUserWithPasswordByEmail(
+      normalizeEmail(dto.email),
+    );
     const ok = await bcrypt.compare(
-      password,
+      dto.password,
       user?.passwordHash ?? DUMMY_PASSWORD_HASH,
     );
     if (!user || !ok) {
