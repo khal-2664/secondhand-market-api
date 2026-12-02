@@ -72,6 +72,22 @@ describe('Posts và Categories (e2e)', () => {
       'SELECT id FROM categories ORDER BY name ASC LIMIT 1',
     );
     categoryId = category.id;
+
+    await dataSource.query(
+      `INSERT INTO posts (id, title, description, price, status, seller_id, category_id)
+       SELECT gen_random_uuid(), 'E2E list ' || g, 'Dữ liệu phân trang', 2000 + g, 'available', $1, $2
+       FROM generate_series(1, 25) AS g`,
+      [ownerId, categoryId],
+    );
+    await dataSource.query(
+      `INSERT INTO posts (id, title, description, price, status, seller_id, category_id)
+       VALUES
+         (gen_random_uuid(), 'E2E Wave Alpha', 'Từ khóa', 1050000, 'available', $1, $2),
+         (gen_random_uuid(), 'E2E Wave Beta', 'Từ khóa', 1090000, 'available', $1, $2),
+         (gen_random_uuid(), 'E2E Wave Gamma', 'Từ khóa', 1500000, 'available', $1, $2),
+         (gen_random_uuid(), 'E2E Khac biet', 'Không khớp', 2000000, 'available', $1, $2)`,
+      [ownerId, categoryId],
+    );
   });
 
   afterAll(async () => {
@@ -131,9 +147,25 @@ describe('Posts và Categories (e2e)', () => {
     expect(res.body.code).toBe('CATEGORY_NOT_FOUND');
   });
 
+  it('GET /v1/posts mặc định trả 20 phần tử, meta.total bằng số bản ghi thật', async () => {
+    const [{ total }]: { total: number }[] = await dataSource.query(
+      'SELECT COUNT(*)::int AS total FROM posts',
+    );
+    const res = await request(server()).get('/v1/posts').expect(200);
+
+    expect(Object.keys(res.body).sort()).toEqual(['items', 'meta']);
+    expect(res.body.items).toHaveLength(20);
+    expect(res.body.meta).toEqual({
+      page: 1,
+      limit: 20,
+      total,
+      totalPages: Math.ceil(total / 20),
+    });
+  });
+
   it('GET /v1/posts không token 200; id sai dạng 400 Validation failed (uuid is expected)', async () => {
     const list = await request(server()).get('/v1/posts').expect(200);
-    expect(Object.keys(list.body).sort()).toEqual(['data', 'meta']);
+    expect(Object.keys(list.body).sort()).toEqual(['items', 'meta']);
 
     const bad = await request(server())
       .get('/v1/posts/khong-phai-uuid')
@@ -253,5 +285,92 @@ describe('Posts và Categories (e2e)', () => {
       .get(`/v1/users/${ownerId}`)
       .set(auth(tokens.owner))
       .expect(403);
+  });
+
+  it('?page=3&limit=5 trả 5 phần tử với meta.page là 3', async () => {
+    const res = await request(server())
+      .get('/v1/posts')
+      .query({ page: 3, limit: 5 })
+      .expect(200);
+
+    expect(res.body.items).toHaveLength(5);
+    expect(res.body.meta.page).toBe(3);
+    expect(res.body.meta.limit).toBe(5);
+  });
+
+  it('?limit=51 trả 400; ?page=abc nhắc page phải là số nguyên', async () => {
+    const limit = await request(server())
+      .get('/v1/posts')
+      .query({ limit: 51 })
+      .expect(400);
+    expect(limit.body.message).toContain('limit must not be greater than 50');
+
+    const page = await request(server())
+      .get('/v1/posts')
+      .query({ page: 'abc' })
+      .expect(400);
+    expect(page.body.message).toContain('page must be an integer number');
+  });
+
+  it('?q=Wave&limit=3 chỉ trả tin có Wave và meta.total nhỏ hơn tổng số tin', async () => {
+    const [{ total }]: { total: number }[] = await dataSource.query(
+      'SELECT COUNT(*)::int AS total FROM posts',
+    );
+    const res = await request(server())
+      .get('/v1/posts')
+      .query({ q: 'Wave', limit: 3 })
+      .expect(200);
+
+    expect(res.body.items).toHaveLength(3);
+    expect(
+      (res.body.items as { title: string }[]).every((item) =>
+        item.title.toLowerCase().includes('wave'),
+      ),
+    ).toBe(true);
+    expect(res.body.meta.total).toBeGreaterThan(0);
+    expect(res.body.meta.total).toBeLessThan(total);
+  });
+
+  it('lọc khoảng giá trả các tin nằm trong minPrice và maxPrice', async () => {
+    const res = await request(server())
+      .get('/v1/posts')
+      .query({ minPrice: 1_000_000, maxPrice: 1_100_000, limit: 50 })
+      .expect(200);
+
+    expect(res.body.items.length).toBeGreaterThan(0);
+    for (const item of res.body.items as { price: number }[]) {
+      expect(item.price).toBeGreaterThanOrEqual(1_000_000);
+      expect(item.price).toBeLessThanOrEqual(1_100_000);
+    }
+  });
+
+  it('?sortBy=price&order=ASC trả giá tăng dần; ?sortBy=sellerId trả 400', async () => {
+    const res = await request(server())
+      .get('/v1/posts')
+      .query({ sortBy: 'price', order: 'ASC', limit: 20 })
+      .expect(200);
+    const prices = (res.body.items as { price: number }[]).map((item) => item.price);
+    expect(prices).toEqual([...prices].sort((a, b) => a - b));
+
+    const bad = await request(server())
+      .get('/v1/posts')
+      .query({ sortBy: 'sellerId' })
+      .expect(400);
+    expect(bad.body.message).toContain(
+      'sortBy must be one of the following values: createdAt, price',
+    );
+  });
+
+  it('trang 1 và trang 2 với cùng tham số không trùng tin nào', async () => {
+    const query = { sortBy: 'price', order: 'ASC', limit: 5 };
+    const first = await request(server()).get('/v1/posts').query({ ...query, page: 1 }).expect(200);
+    const second = await request(server()).get('/v1/posts').query({ ...query, page: 2 }).expect(200);
+    const firstIds = new Set((first.body.items as { id: string }[]).map((item) => item.id));
+    const overlap = (second.body.items as { id: string }[]).filter((item) =>
+      firstIds.has(item.id),
+    );
+    expect(first.body.items).toHaveLength(5);
+    expect(second.body.items).toHaveLength(5);
+    expect(overlap).toEqual([]);
   });
 });

@@ -19,4 +19,21 @@ describe('TransformInterceptor', () => {
       result.meta.requestedAt,
     );
   });
+
+  it('giữ nguyên kết quả đã có items và meta phân trang', async () => {
+    const payload = {
+      items: [{ id: 'p1' }],
+      meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+    };
+    const next: CallHandler<typeof payload> = { handle: () => of(payload) };
+
+    const result = await lastValueFrom(
+      new TransformInterceptor<typeof payload>().intercept(
+        {} as ExecutionContext,
+        next,
+      ),
+    );
+
+    expect(result).toEqual(payload);
+  });
 });
