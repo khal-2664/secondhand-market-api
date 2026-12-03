@@ -10,6 +10,7 @@ import { BusinessModule } from './common/business.module';
 import { ShutdownService } from './common/shutdown.service';
 import { buildTypeOrmOptions } from './database/typeorm.options';
 import { HealthModule } from './health/health.module';
+import { OrdersModule } from './orders/orders.module';
 import { PostsModule } from './posts/posts.module';
 import { SeedModule } from './seed/seed.module';
 import { UsersModule } from './users/users.module';
@@ -25,6 +26,7 @@ import { UsersModule } from './users/users.module';
     AuthModule,
     CategoriesModule,
     HealthModule,
+    OrdersModule,
     PostsModule,
     SeedModule,
     UsersModule,

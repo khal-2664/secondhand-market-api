@@ -7,6 +7,7 @@ import {
   ManyToOne,
   UpdateDateColumn,
 } from 'typeorm';
+import { IDEMPOTENCY_KEY_MAX_LENGTH } from '../common/constants/column-lengths';
 import { OrderStatus } from '../enums/order-status.enum';
 import { AbstractEntity } from './abstract.entity';
 import { Post } from './post.entity';
@@ -41,6 +42,15 @@ export class Order extends AbstractEntity {
     default: OrderStatus.Pending,
   })
   status: OrderStatus;
+
+  @Index('UQ_orders_idempotency_key', { unique: true })
+  @Column({
+    name: 'idempotency_key',
+    type: 'varchar',
+    length: IDEMPOTENCY_KEY_MAX_LENGTH,
+    nullable: true,
+  })
+  idempotencyKey?: string | null;
 
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt: Date;
