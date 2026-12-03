@@ -3,12 +3,21 @@ import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { DataSourceOptions } from 'typeorm';
 import { Category } from '../entities/category.entity';
 import { Order } from '../entities/order.entity';
+import { OrderStatusHistory } from '../entities/order-status-history.entity';
 import { Post } from '../entities/post.entity';
 import { RefreshToken } from '../entities/refresh-token.entity';
 import { Review } from '../entities/review.entity';
 import { User } from '../entities/user.entity';
 
-export const entities = [User, Category, Post, Order, Review, RefreshToken];
+export const entities = [
+  User,
+  Category,
+  Post,
+  Order,
+  OrderStatusHistory,
+  Review,
+  RefreshToken,
+];
 
 export type DbConnectionEnv = {
   DB_HOST: string;
