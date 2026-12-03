@@ -133,6 +133,27 @@ describe('AuthService', () => {
       expect(Math.round(days)).toBe(7);
     });
 
+    it('tài khoản bị khóa đăng nhập đúng mật khẩu trả 401 ACCOUNT_LOCKED và không cấp token', async () => {
+      mockUserByEmail(Object.assign({}, user, { lockedAt: new Date() }));
+
+      await expect(
+        service.login({ email: 'a@x.com', password: 'Wd7$kPz3Lq!e' }),
+      ).rejects.toMatchObject({
+        code: 'ACCOUNT_LOCKED',
+        status: HttpStatus.UNAUTHORIZED,
+      });
+      expect(jwt.signAsync).not.toHaveBeenCalled();
+      expect(refreshTokens.save).not.toHaveBeenCalled();
+    });
+
+    it('tài khoản bị khóa nhập sai mật khẩu vẫn chỉ thấy INVALID_CREDENTIALS', async () => {
+      mockUserByEmail(Object.assign({}, user, { lockedAt: new Date() }));
+
+      await expect(
+        service.login({ email: 'a@x.com', password: 'sai' }),
+      ).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    });
+
     it('sai mật khẩu và sai email trả cùng một lỗi INVALID_CREDENTIALS', async () => {
       const qb = mockUserByEmail(user);
       qb.getOne.mockResolvedValueOnce(user).mockResolvedValueOnce(null);
@@ -202,6 +223,25 @@ describe('AuthService', () => {
         status: HttpStatus.UNAUTHORIZED,
       });
       expect(refreshTokens.update).not.toHaveBeenCalled();
+    });
+
+    it('refresh token còn sống của tài khoản bị khóa trả 401 ACCOUNT_LOCKED', async () => {
+      refreshTokens.findOneBy.mockResolvedValue({
+        id: 'r1',
+        userId: 'u1',
+        revokedAt: null,
+        expiresAt: future,
+      });
+      refreshTokens.update.mockResolvedValue({ affected: 1 });
+      users.findOneBy.mockResolvedValue(
+        Object.assign({}, user, { lockedAt: new Date() }),
+      );
+
+      await expect(service.refresh('old-token')).rejects.toMatchObject({
+        code: 'ACCOUNT_LOCKED',
+        status: HttpStatus.UNAUTHORIZED,
+      });
+      expect(jwt.signAsync).not.toHaveBeenCalled();
     });
 
     it('hai request dùng cùng token thì request đến sau bị từ chối', async () => {
