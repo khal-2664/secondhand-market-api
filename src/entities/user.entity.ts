@@ -45,4 +45,10 @@ export class User extends AbstractEntity {
     default: UserRole.Member,
   })
   role: UserRole;
+
+  @Column({ name: 'review_count', type: 'integer', default: 0 })
+  reviewCount: number;
+
+  @Column({ name: 'locked_at', type: 'timestamptz', nullable: true })
+  lockedAt: Date | null;
 }
