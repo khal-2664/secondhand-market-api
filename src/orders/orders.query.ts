@@ -1,12 +1,11 @@
 import { SelectQueryBuilder } from 'typeorm';
 import { Order } from '../entities/order.entity';
-import { QueryOrdersDto } from './dto/query-orders.dto';
-import { OrderListMeta } from './orders.types';
+import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 
 export function applyOrderListQuery(
   qb: SelectQueryBuilder<Order>,
   buyerId: string,
-  query: QueryOrdersDto,
+  query: PaginationQueryDto,
 ): SelectQueryBuilder<Order> {
   return qb
     .where('order.buyerId = :buyerId', { buyerId })
@@ -14,16 +13,4 @@ export function applyOrderListQuery(
     .addOrderBy('order.id', 'DESC')
     .skip((query.page - 1) * query.limit)
     .take(query.limit);
-}
-
-export function toOrderListMeta(
-  query: QueryOrdersDto,
-  total: number,
-): OrderListMeta {
-  return {
-    page: query.page,
-    limit: query.limit,
-    total,
-    totalPages: Math.ceil(total / query.limit),
-  };
 }
