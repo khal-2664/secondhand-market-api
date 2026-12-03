@@ -1,5 +1,5 @@
 import { QueryPostsDto } from './dto/query-posts.dto';
-import { applyPostListFilters, toPostListMeta } from './posts.query';
+import { applyPostListFilters } from './posts.query';
 
 describe('applyPostListFilters', () => {
   const qb = () => {
@@ -75,17 +75,5 @@ describe('applyPostListFilters', () => {
     });
     expect(builder.orderBy).toHaveBeenCalledWith('post.price', 'ASC');
     expect(builder.addOrderBy).toHaveBeenCalledWith('post.id', 'ASC');
-  });
-});
-
-describe('toPostListMeta', () => {
-  it('tính totalPages theo tổng số bản ghi', () => {
-    const query = Object.assign(new QueryPostsDto(), { page: 3, limit: 5 });
-    expect(toPostListMeta(query, 12)).toEqual({
-      page: 3,
-      limit: 5,
-      total: 12,
-      totalPages: 3,
-    });
   });
 });

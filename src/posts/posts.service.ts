@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CategoriesService } from '../categories/categories.service';
 import { PRICE_LIMIT } from '../common/tokens';
+import { toPaginationMeta } from '../common/utils/pagination.util';
 import { Post } from '../entities/post.entity';
 import { PostStatus } from '../enums/post-status.enum';
 import { CreatePostDto } from './dto/create-post.dto';
@@ -13,7 +14,7 @@ import {
   postSoldError,
   priceTooHighError,
 } from './posts.errors';
-import { applyPostListFilters, toPostListMeta } from './posts.query';
+import { applyPostListFilters } from './posts.query';
 import { PostListResult } from './posts.types';
 
 @Injectable()
@@ -30,7 +31,7 @@ export class PostsService {
       query,
     );
     const [items, total] = await qb.getManyAndCount();
-    return { items, meta: toPostListMeta(query, total) };
+    return { items, meta: toPaginationMeta(query, total) };
   }
 
   async findOne(id: string): Promise<Post> {
