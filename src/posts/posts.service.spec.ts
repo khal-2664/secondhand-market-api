@@ -1,12 +1,14 @@
 import { HttpStatus } from '@nestjs/common';
 import { Post } from '../entities/post.entity';
 import { PostStatus } from '../enums/post-status.enum';
+import { QueryPostsDto } from './dto/query-posts.dto';
 import { PostsService } from './posts.service';
 
 describe('PostsService', () => {
   const posts = {
     find: jest.fn(),
     findOneBy: jest.fn(),
+    createQueryBuilder: jest.fn(),
     create: jest.fn((data: Partial<Post>) => data),
     merge: jest.fn((post: Post, dto: Partial<Post>) =>
       Object.assign({}, post, dto),
@@ -95,5 +97,30 @@ describe('PostsService', () => {
     await service.remove(post);
 
     expect(posts.delete).toHaveBeenCalledWith({ id: 'p1' });
+  });
+
+  it('findAll dùng getManyAndCount và trả items kèm meta phân trang', async () => {
+    const items = [makePost({ id: 'a' }), makePost({ id: 'b' })];
+    const qb = {
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      addOrderBy: jest.fn().mockReturnThis(),
+      skip: jest.fn().mockReturnThis(),
+      take: jest.fn().mockReturnThis(),
+      getManyAndCount: jest.fn().mockResolvedValue([items, 12]),
+    };
+    posts.createQueryBuilder.mockReturnValue(qb);
+
+    const result = await service.findAll(
+      Object.assign(new QueryPostsDto(), { page: 3, limit: 5 }),
+    );
+
+    expect(posts.createQueryBuilder).toHaveBeenCalledWith('post');
+    expect(qb.skip).toHaveBeenCalledWith(10);
+    expect(qb.take).toHaveBeenCalledWith(5);
+    expect(result).toEqual({
+      items,
+      meta: { page: 3, limit: 5, total: 12, totalPages: 3 },
+    });
   });
 });

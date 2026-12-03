@@ -6,12 +6,15 @@ import { PRICE_LIMIT } from '../common/tokens';
 import { Post } from '../entities/post.entity';
 import { PostStatus } from '../enums/post-status.enum';
 import { CreatePostDto } from './dto/create-post.dto';
+import { QueryPostsDto } from './dto/query-posts.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 import {
   postNotFoundError,
   postSoldError,
   priceTooHighError,
 } from './posts.errors';
+import { applyPostListFilters, toPostListMeta } from './posts.query';
+import { PostListResult } from './posts.types';
 
 @Injectable()
 export class PostsService {
@@ -21,8 +24,13 @@ export class PostsService {
     @Inject(PRICE_LIMIT) private readonly priceLimit: number,
   ) {}
 
-  findAll(): Promise<Post[]> {
-    return this.posts.find({ order: { createdAt: 'DESC' } });
+  async findAll(query: QueryPostsDto): Promise<PostListResult> {
+    const qb = applyPostListFilters(
+      this.posts.createQueryBuilder('post'),
+      query,
+    );
+    const [items, total] = await qb.getManyAndCount();
+    return { items, meta: toPostListMeta(query, total) };
   }
 
   async findOne(id: string): Promise<Post> {

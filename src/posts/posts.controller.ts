@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseInterceptors,
 } from '@nestjs/common';
 import {
@@ -26,8 +27,10 @@ import { PostPolicy } from '../enums/post-policy.enum';
 import { CheckPostPolicy } from './decorators/check-post-policy.decorator';
 import { CurrentPost } from './decorators/current-post.decorator';
 import { CreatePostDto } from './dto/create-post.dto';
+import { QueryPostsDto } from './dto/query-posts.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 import { PostsService } from './posts.service';
+import { PostListResult } from './posts.types';
 
 @ApiTags('posts')
 @UseInterceptors(TransformInterceptor)
@@ -37,10 +40,13 @@ export class PostsController {
 
   @Public()
   @Get()
-  @ApiOperation({ summary: 'Danh sách tin đăng, mới nhất trước' })
-  @ApiResponse({ status: 200, description: 'Danh sách tin đăng' })
-  findAll(): Promise<PostEntity[]> {
-    return this.postsService.findAll();
+  @ApiOperation({
+    summary: 'Tìm kiếm tin đăng có phân trang, lọc và sắp xếp',
+  })
+  @ApiResponse({ status: 200, description: 'Danh sách tin theo trang' })
+  @ApiResponse({ status: 400, description: 'Query không hợp lệ' })
+  findAll(@Query() query: QueryPostsDto): Promise<PostListResult> {
+    return this.postsService.findAll(query);
   }
 
   @Public()

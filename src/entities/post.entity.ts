@@ -14,6 +14,7 @@ export class Post extends AbstractEntity {
   @Column({ type: 'text' })
   description: string;
 
+  @Index('IDX_posts_price')
   @Column({ type: 'integer' })
   price: number;
 
