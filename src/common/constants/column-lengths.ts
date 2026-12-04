@@ -7,3 +7,4 @@ export const POST_TITLE_MAX_LENGTH = 200;
 export const USER_ROLE_MAX_LENGTH = 20;
 export const REFRESH_TOKEN_HASH_LENGTH = 64;
 export const IDEMPOTENCY_KEY_MAX_LENGTH = 255;
+export const REVIEW_COMMENT_MAX_LENGTH = 500;

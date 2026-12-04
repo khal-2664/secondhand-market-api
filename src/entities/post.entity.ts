@@ -1,4 +1,12 @@
-import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
+import {
+  Check,
+  Column,
+  DeleteDateColumn,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+} from 'typeorm';
 import { POST_TITLE_MAX_LENGTH } from '../common/constants/column-lengths';
 import { PostStatus } from '../enums/post-status.enum';
 import { AbstractEntity } from './abstract.entity';
@@ -41,4 +49,7 @@ export class Post extends AbstractEntity {
   @ManyToOne(() => Category)
   @JoinColumn({ name: 'category_id' })
   category: Category;
+
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz' })
+  deletedAt: Date | null;
 }

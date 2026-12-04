@@ -28,20 +28,3 @@ export function applyPostListFilters(
     .skip((query.page - 1) * query.limit)
     .take(query.limit);
 }
-
-export function toPostListMeta(
-  query: QueryPostsDto,
-  total: number,
-): {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-} {
-  return {
-    page: query.page,
-    limit: query.limit,
-    total,
-    totalPages: Math.ceil(total / query.limit),
-  };
-}

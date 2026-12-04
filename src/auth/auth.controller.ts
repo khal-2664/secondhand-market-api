@@ -63,7 +63,8 @@ export class AuthController {
   })
   @ApiResponse({
     status: 401,
-    description: 'Sai email hoặc mật khẩu (INVALID_CREDENTIALS)',
+    description:
+      'Sai email hoặc mật khẩu (INVALID_CREDENTIALS), hoặc tài khoản đã bị khóa (ACCOUNT_LOCKED)',
   })
   @ApiResponse({ status: 429, description: 'Gọi quá nhiều lần, thử lại sau' })
   login(@Body() dto: LoginDto): Promise<AuthTokens> {

@@ -32,3 +32,11 @@ export function invalidTokenError(): AppError {
     HttpStatus.UNAUTHORIZED,
   );
 }
+
+export function accountLockedError(): AppError {
+  return new AppError(
+    'ACCOUNT_LOCKED',
+    'Tài khoản đã bị khóa',
+    HttpStatus.UNAUTHORIZED,
+  );
+}

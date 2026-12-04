@@ -54,7 +54,12 @@ describe('OrdersService', () => {
       return Promise.resolve(null);
     });
     manager.findOneBy.mockResolvedValue(null);
-    service = new OrdersService(dataSource as never, orders as never);
+    service = new OrdersService(
+      dataSource as never,
+      orders as never,
+      {} as never,
+      {} as never,
+    );
   });
 
   it('tạo đơn pending, chốt amount theo giá tin và đổi tin sang reserved', async () => {
@@ -143,9 +148,7 @@ describe('OrdersService', () => {
   });
 
   it('vi phạm chỉ mục đơn đang hoạt động đổi thành 409 QT3_ORDER_EXISTS', async () => {
-    dataSource.transaction.mockRejectedValue(
-      queryError(UQ_ORDERS_ACTIVE_POST),
-    );
+    dataSource.transaction.mockRejectedValue(queryError(UQ_ORDERS_ACTIVE_POST));
 
     await expect(
       service.create({ postId: 'post-1' }, 'buyer-1'),

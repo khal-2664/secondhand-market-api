@@ -1,5 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import { AppError } from '../common/app-error';
+import { OrderAction } from '../enums/order-action.enum';
+import { OrderStatus } from '../enums/order-status.enum';
 
 export function orderPostNotFoundError(): AppError {
   return new AppError(
@@ -29,6 +31,31 @@ export function activeOrderExistsError(): AppError {
   return new AppError(
     'QT3_ORDER_EXISTS',
     'Tin đã có đơn đang hoạt động (QT3)',
+    HttpStatus.CONFLICT,
+  );
+}
+
+export function orderNotFoundError(
+  status: HttpStatus = HttpStatus.NOT_FOUND,
+): AppError {
+  return new AppError('ORDER_NOT_FOUND', 'Không tìm thấy đơn mua', status);
+}
+
+export function notOrderPartyError(): AppError {
+  return new AppError(
+    'NOT_ORDER_PARTY',
+    'Bạn không phải bên được phép thực hiện thao tác này trên đơn',
+    HttpStatus.FORBIDDEN,
+  );
+}
+
+export function invalidTransitionError(
+  action: OrderAction,
+  status: OrderStatus,
+): AppError {
+  return new AppError(
+    'QT4_INVALID_TRANSITION',
+    `Không thể ${action} đơn đang ở trạng thái ${status} (QT4)`,
     HttpStatus.CONFLICT,
   );
 }

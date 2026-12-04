@@ -7,9 +7,9 @@ import {
   PAGE_LIMIT_MAX,
   PAGE_LIMIT_MIN,
   PAGE_MIN,
-} from '../../common/constants/pagination';
+} from '../constants/pagination';
 
-export class QueryOrdersDto {
+export class PaginationQueryDto {
   @ApiPropertyOptional({ minimum: PAGE_MIN, default: PAGE_DEFAULT })
   @IsOptional()
   @Type(() => Number)

@@ -17,6 +17,7 @@ import {
   REFRESH_TOKEN_BYTES,
 } from './auth.constants';
 import {
+  accountLockedError,
   emailTakenError,
   invalidCredentialsError,
   invalidRefreshTokenError,
@@ -69,6 +70,9 @@ export class AuthService {
     if (!user || !ok) {
       throw invalidCredentialsError();
     }
+    if (user.lockedAt) {
+      throw accountLockedError();
+    }
 
     return this.issueTokens(user);
   }
@@ -84,6 +88,7 @@ export class AuthService {
 
     const user = await this.users.findOneBy({ id: stored.userId });
     if (!user) throw invalidRefreshTokenError();
+    if (user.lockedAt) throw accountLockedError();
     return this.issueTokens(user);
   }
 

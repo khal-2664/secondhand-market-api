@@ -149,7 +149,7 @@ describe('Posts và Categories (e2e)', () => {
 
   it('GET /v1/posts mặc định trả 20 phần tử, meta.total bằng số bản ghi thật', async () => {
     const [{ total }]: { total: number }[] = await dataSource.query(
-      'SELECT COUNT(*)::int AS total FROM posts',
+      'SELECT COUNT(*)::int AS total FROM posts WHERE deleted_at IS NULL',
     );
     const res = await request(server()).get('/v1/posts').expect(200);
 
@@ -314,7 +314,7 @@ describe('Posts và Categories (e2e)', () => {
 
   it('?q=Wave&limit=3 chỉ trả tin có Wave và meta.total nhỏ hơn tổng số tin', async () => {
     const [{ total }]: { total: number }[] = await dataSource.query(
-      'SELECT COUNT(*)::int AS total FROM posts',
+      'SELECT COUNT(*)::int AS total FROM posts WHERE deleted_at IS NULL',
     );
     const res = await request(server())
       .get('/v1/posts')
