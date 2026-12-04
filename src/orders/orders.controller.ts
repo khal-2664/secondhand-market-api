@@ -31,11 +31,12 @@ import { OrderListResult } from './orders.types';
 function ApiTransitionResponses(): MethodDecorator {
   return applyDecorators(
     ApiResponse({ status: 200, description: 'Đơn đã chuyển trạng thái' }),
-    ApiResponse({
-      status: 400,
-      description: 'id không phải UUID hoặc không có đơn (ORDER_NOT_FOUND)',
-    }),
+    ApiResponse({ status: 400, description: 'id không phải UUID' }),
     ApiResponse({ status: 401, description: 'Chưa đăng nhập' }),
+    ApiResponse({
+      status: 404,
+      description: 'Không có đơn (ORDER_NOT_FOUND)',
+    }),
     ApiResponse({
       status: 403,
       description: 'Không phải bên được phép (NOT_ORDER_PARTY)',

@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
@@ -136,7 +136,7 @@ export class OrdersService {
   ): Promise<{ order: Order; post: Post }> {
     const order = await this.orders.findOneBy({ id: orderId });
     if (!order) {
-      throw orderNotFoundError(HttpStatus.NOT_FOUND);
+      throw orderNotFoundError();
     }
     const post = await this.posts.findOneOrFail({
       where: { id: order.postId },

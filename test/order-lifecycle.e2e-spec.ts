@@ -132,12 +132,12 @@ describe('Order lifecycle (e2e)', () => {
     expect(cancelled.body.code).toBe('QT4_INVALID_TRANSITION');
   });
 
-  it('đơn không có thật trả 400 ORDER_NOT_FOUND', async () => {
+  it('đơn không có thật trả 404 ORDER_NOT_FOUND', async () => {
     const res = await act(
       'confirm',
       '0b6f2c1e-8d3a-4c57-9a41-5e7d2f9a6b10',
       tokens.seller,
-    ).expect(400);
+    ).expect(404);
 
     expect(res.body.code).toBe('ORDER_NOT_FOUND');
   });

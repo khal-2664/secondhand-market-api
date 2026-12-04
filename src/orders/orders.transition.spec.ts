@@ -105,14 +105,14 @@ describe('OrdersService.transition', () => {
     expect(post.status).toBe(PostStatus.Available);
   });
 
-  it('đơn không có thật trả 400 ORDER_NOT_FOUND', async () => {
+  it('đơn không có thật trả 404 ORDER_NOT_FOUND', async () => {
     manager.findOne.mockResolvedValue(null);
 
     await expect(
       service.transition('order-x', OrderAction.Confirm, 'seller-1'),
     ).rejects.toMatchObject({
       code: 'ORDER_NOT_FOUND',
-      status: HttpStatus.BAD_REQUEST,
+      status: HttpStatus.NOT_FOUND,
     });
   });
 

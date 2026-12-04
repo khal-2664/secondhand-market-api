@@ -36,7 +36,7 @@ export function activeOrderExistsError(): AppError {
 }
 
 export function orderNotFoundError(
-  status: HttpStatus = HttpStatus.BAD_REQUEST,
+  status: HttpStatus = HttpStatus.NOT_FOUND,
 ): AppError {
   return new AppError('ORDER_NOT_FOUND', 'Không tìm thấy đơn mua', status);
 }

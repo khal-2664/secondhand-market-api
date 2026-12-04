@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
@@ -106,7 +106,7 @@ export class ReviewsService {
       lock: { mode: 'pessimistic_write' },
     });
     if (!order) {
-      throw orderNotFoundError();
+      throw orderNotFoundError(HttpStatus.BAD_REQUEST);
     }
     return order;
   }
