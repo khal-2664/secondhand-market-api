@@ -9,6 +9,8 @@ export const ACTIVE_ORDER_STATUSES = [
 ] as const;
 
 export const UQ_ORDERS_ACTIVE_POST = 'UQ_orders_active_post';
+export const UQ_ORDERS_ACTIVE_POST_WHERE =
+  "(status = ANY (ARRAY['pending'::order_status, 'confirmed'::order_status]))";
 export const UQ_ORDERS_IDEMPOTENCY_KEY = 'UQ_orders_idempotency_key';
 
 export type OrderTransition = {

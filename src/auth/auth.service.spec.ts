@@ -1,9 +1,12 @@
 import { HttpStatus } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { Test } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { createHash } from 'node:crypto';
 import { AppError } from '../common/app-error';
+import { RefreshToken } from '../entities/refresh-token.entity';
 import { User } from '../entities/user.entity';
 import { AuthService } from './auth.service';
 
@@ -30,14 +33,18 @@ describe('AuthService', () => {
   };
   let service: AuthService;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks();
-    service = new AuthService(
-      users as never,
-      refreshTokens as never,
-      jwt as unknown as JwtService,
-      config as unknown as ConfigService,
-    );
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        AuthService,
+        { provide: getRepositoryToken(User), useValue: users },
+        { provide: getRepositoryToken(RefreshToken), useValue: refreshTokens },
+        { provide: JwtService, useValue: jwt },
+        { provide: ConfigService, useValue: config },
+      ],
+    }).compile();
+    service = moduleRef.get(AuthService);
   });
 
   describe('register', () => {
@@ -67,6 +74,23 @@ describe('AuthService', () => {
       await expect(
         bcrypt.compare('Wd7$kPz3Lq!e', saved.passwordHash),
       ).resolves.toBe(true);
+    });
+
+    it('kết quả đăng ký không chứa passwordHash', async () => {
+      users.existsBy.mockResolvedValue(false);
+      users.save.mockImplementation(async (u: Partial<User>) => ({
+        ...u,
+        id: 'u1',
+        role: 'member',
+      }));
+
+      const result = await service.register({
+        name: 'An',
+        email: 'an@example.com',
+        password: 'Wd7$kPz3Lq!e',
+      });
+
+      expect(result).not.toHaveProperty('passwordHash');
     });
 
     it('email trùng trả 409 EMAIL_TAKEN', async () => {
@@ -152,6 +176,30 @@ describe('AuthService', () => {
       await expect(
         service.login({ email: 'a@x.com', password: 'sai' }),
       ).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    });
+
+    it('mật khẩu sai trả 401 INVALID_CREDENTIALS và không cấp token', async () => {
+      mockUserByEmail(user);
+
+      await expect(
+        service.login({ email: 'a@x.com', password: 'sai' }),
+      ).rejects.toMatchObject({
+        code: 'INVALID_CREDENTIALS',
+        status: HttpStatus.UNAUTHORIZED,
+      });
+      expect(jwt.signAsync).not.toHaveBeenCalled();
+    });
+
+    it('email không tồn tại trả 401 INVALID_CREDENTIALS và không cấp token', async () => {
+      mockUserByEmail(null);
+
+      await expect(
+        service.login({ email: 'khongco@x.com', password: 'Wd7$kPz3Lq!e' }),
+      ).rejects.toMatchObject({
+        code: 'INVALID_CREDENTIALS',
+        status: HttpStatus.UNAUTHORIZED,
+      });
+      expect(jwt.signAsync).not.toHaveBeenCalled();
     });
 
     it('sai mật khẩu và sai email trả cùng một lỗi INVALID_CREDENTIALS', async () => {
