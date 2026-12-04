@@ -16,6 +16,7 @@ describe('Reviews (e2e)', () => {
     ratedSeller: `e2e.rv.rated.${stamp}@example.com`,
     buyer: `e2e.rv.buyer.${stamp}@example.com`,
     other: `e2e.rv.other.${stamp}@example.com`,
+    raceSeller: `e2e.rv.race.${stamp}@example.com`,
   };
   type Who = keyof typeof emails;
   const tokens = {} as Record<Who, string>;
@@ -24,7 +25,7 @@ describe('Reviews (e2e)', () => {
 
   const server = () => app.getHttpServer();
   const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
-  const placeOrder = async (sellerToken: string) => {
+  const placeOrder = async (sellerToken: string, buyerToken = tokens.buyer) => {
     const post = await request(server())
       .post('/v1/posts')
       .set(auth(sellerToken))
@@ -37,20 +38,23 @@ describe('Reviews (e2e)', () => {
       .expect(201);
     const order = await request(server())
       .post('/v1/orders')
-      .set(auth(tokens.buyer))
+      .set(auth(buyerToken))
       .send({ postId: post.body.data.id })
       .expect(201);
     return order.body.data.id as string;
   };
-  const completeOrder = async (sellerToken: string) => {
-    const orderId = await placeOrder(sellerToken);
+  const completeOrder = async (
+    sellerToken: string,
+    buyerToken = tokens.buyer,
+  ) => {
+    const orderId = await placeOrder(sellerToken, buyerToken);
     await request(server())
       .patch(`/v1/orders/${orderId}/confirm`)
       .set(auth(sellerToken))
       .expect(200);
     await request(server())
       .patch(`/v1/orders/${orderId}/complete`)
-      .set(auth(tokens.buyer))
+      .set(auth(buyerToken))
       .expect(200);
     return orderId;
   };
@@ -245,6 +249,21 @@ describe('Reviews (e2e)', () => {
       [orderId],
     );
     expect(rows[0].n).toBe(1);
+  });
+
+  it('hai người mua đánh giá cùng lúc hai đơn của một người bán thì rating và review_count đủ cả hai', async () => {
+    const first = await completeOrder(tokens.raceSeller, tokens.buyer);
+    const second = await completeOrder(tokens.raceSeller, tokens.other);
+
+    const results = await Promise.all([
+      review(tokens.buyer, { orderId: first, stars: 5 }),
+      review(tokens.other, { orderId: second, stars: 3 }),
+    ]);
+
+    expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([
+      201, 201,
+    ]);
+    expect(await ratingOf(ids.raceSeller)).toEqual({ rating: 4, count: 2 });
   });
 
   describe('điểm uy tín', () => {

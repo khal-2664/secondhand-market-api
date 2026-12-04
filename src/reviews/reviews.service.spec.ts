@@ -47,7 +47,15 @@ describe('ReviewsService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     order.status = OrderStatus.Completed;
-    manager.findOne.mockResolvedValue(order);
+    manager.findOne.mockImplementation((entity: unknown) => {
+      if (entity === Order) {
+        return Promise.resolve(order);
+      }
+      if (entity === User) {
+        return Promise.resolve({ id: 'seller-1' });
+      }
+      return Promise.resolve(null);
+    });
     manager.findOneOrFail.mockResolvedValue(post);
     manager.existsBy.mockResolvedValue(false);
     builder.getRawOne.mockResolvedValue(aggregate);
@@ -58,7 +66,7 @@ describe('ReviewsService', () => {
     );
   });
 
-  it('khóa đơn, lấy revieweeId từ sellerId của tin và cập nhật điểm trong cùng transaction', async () => {
+  it('khóa đơn rồi khóa người bán, lấy revieweeId từ sellerId của tin và cập nhật điểm trong cùng transaction', async () => {
     const result = await service.create(dto, 'buyer-1');
 
     expect(dataSource.transaction).toHaveBeenCalledTimes(1);
@@ -69,6 +77,10 @@ describe('ReviewsService', () => {
     expect(manager.findOneOrFail).toHaveBeenCalledWith(Post, {
       where: { id: 'post-1' },
       withDeleted: true,
+    });
+    expect(manager.findOne).toHaveBeenCalledWith(User, {
+      where: { id: 'seller-1' },
+      lock: { mode: 'pessimistic_write' },
     });
     expect(manager.create).toHaveBeenCalledWith(Review, {
       orderId: 'order-1',
@@ -95,7 +107,9 @@ describe('ReviewsService', () => {
   });
 
   it('đơn không có thật trả 400 ORDER_NOT_FOUND', async () => {
-    manager.findOne.mockResolvedValue(null);
+    manager.findOne.mockImplementation((entity: unknown) =>
+      Promise.resolve(entity === Order ? null : { id: 'seller-1' }),
+    );
 
     await expect(service.create(dto, 'buyer-1')).rejects.toMatchObject({
       code: 'ORDER_NOT_FOUND',

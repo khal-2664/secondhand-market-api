@@ -70,6 +70,7 @@ export class ReviewsService {
       where: { id: order.postId },
       withDeleted: true,
     });
+    await this.lockSellerForUpdate(manager, post.sellerId);
     const review = await manager.save(
       manager.create(Review, {
         orderId: order.id,
@@ -81,6 +82,19 @@ export class ReviewsService {
     );
     await recalculateRating(manager, post.sellerId);
     return review;
+  }
+
+  private async lockSellerForUpdate(
+    manager: EntityManager,
+    sellerId: string,
+  ): Promise<void> {
+    const seller = await manager.findOne(User, {
+      where: { id: sellerId },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!seller) {
+      throw userNotFoundError();
+    }
   }
 
   private async findOrderForUpdate(
