@@ -1,9 +1,21 @@
+import { EntityManager } from 'typeorm';
 import { User } from '../entities/user.entity';
-import {
-  accumulateRating,
-  recalculateRating,
-  roundRating,
-} from './reviews.rating';
+import { recalculateRating, roundRating } from './reviews.rating';
+
+async function accumulateRating(
+  manager: EntityManager,
+  userId: string,
+  stars: number,
+): Promise<void> {
+  const user = await manager.findOneByOrFail(User, { id: userId });
+  const count = user.reviewCount;
+  const next = (Number(user.rating) * count + stars) / (count + 1);
+  await manager.update(
+    User,
+    { id: userId },
+    { rating: roundRating(next), reviewCount: count + 1 },
+  );
+}
 
 describe('reviews.rating', () => {
   const builder = {

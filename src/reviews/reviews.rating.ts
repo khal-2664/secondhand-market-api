@@ -29,18 +29,3 @@ export async function recalculateRating(
     },
   );
 }
-
-export async function accumulateRating(
-  manager: EntityManager,
-  userId: string,
-  stars: number,
-): Promise<void> {
-  const user = await manager.findOneByOrFail(User, { id: userId });
-  const count = user.reviewCount;
-  const next = (Number(user.rating) * count + stars) / (count + 1);
-  await manager.update(
-    User,
-    { id: userId },
-    { rating: roundRating(next), reviewCount: count + 1 },
-  );
-}
