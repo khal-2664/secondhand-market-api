@@ -1,8 +1,12 @@
 import { HttpStatus } from '@nestjs/common';
-import { QueryFailedError } from 'typeorm';
+import { Test } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { DataSource, QueryFailedError } from 'typeorm';
 import { PG_UNIQUE_VIOLATION } from '../common/constants/postgres-error-codes';
 import { Order } from '../entities/order.entity';
+import { OrderStatusHistory } from '../entities/order-status-history.entity';
 import { Post } from '../entities/post.entity';
+import { OrderAction } from '../enums/order-action.enum';
 import { OrderStatus } from '../enums/order-status.enum';
 import { PostStatus } from '../enums/post-status.enum';
 import {
@@ -25,15 +29,13 @@ describe('OrdersService', () => {
     create: jest.fn((_cls: unknown, data: Partial<Order>) => data),
     save: jest.fn(async (data: Partial<Order> | Post) => data),
   };
-  const dataSource = {
-    transaction: jest.fn(async (work: (m: typeof manager) => unknown) =>
-      work(manager),
-    ),
-  };
+  const dataSource = { transaction: jest.fn() };
   const orders = {
     findOneBy: jest.fn(),
     createQueryBuilder: jest.fn(),
   };
+  const runInTransaction = async (work: (m: typeof manager) => unknown) =>
+    work(manager);
 
   let service: OrdersService;
 
@@ -44,8 +46,10 @@ describe('OrdersService', () => {
       Object.assign(new Error(), { code: PG_UNIQUE_VIOLATION, constraint }),
     );
 
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks();
+    dataSource.transaction.mockImplementation(runInTransaction);
+    orders.findOneBy.mockReset();
     post.status = PostStatus.Available;
     manager.findOne.mockImplementation((entity: unknown) => {
       if (entity === Post) {
@@ -54,21 +58,21 @@ describe('OrdersService', () => {
       return Promise.resolve(null);
     });
     manager.findOneBy.mockResolvedValue(null);
-    service = new OrdersService(
-      dataSource as never,
-      orders as never,
-      {} as never,
-      {} as never,
-    );
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        OrdersService,
+        { provide: DataSource, useValue: dataSource },
+        { provide: getRepositoryToken(Order), useValue: orders },
+        { provide: getRepositoryToken(Post), useValue: {} },
+        { provide: getRepositoryToken(OrderStatusHistory), useValue: {} },
+      ],
+    }).compile();
+    service = moduleRef.get(OrdersService);
   });
 
   it('tạo đơn pending, chốt amount theo giá tin và đổi tin sang reserved', async () => {
     const result = await service.create({ postId: 'post-1' }, 'buyer-1');
 
-    expect(manager.findOne).toHaveBeenCalledWith(Post, {
-      where: { id: 'post-1' },
-      lock: { mode: 'pessimistic_write' },
-    });
     expect(manager.save).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({
@@ -84,6 +88,15 @@ describe('OrdersService', () => {
       buyerId: 'buyer-1',
       amount: 1_250_000,
       status: OrderStatus.Pending,
+    });
+  });
+
+  it('nạp tin kèm khóa pessimistic_write trước khi kiểm tra', async () => {
+    await service.create({ postId: 'post-1' }, 'buyer-1');
+
+    expect(manager.findOne).toHaveBeenCalledWith(Post, {
+      where: { id: 'post-1' },
+      lock: { mode: 'pessimistic_write' },
     });
   });
 
@@ -168,5 +181,24 @@ describe('OrdersService', () => {
     await expect(
       service.create({ postId: 'post-1' }, 'buyer-1', 'key-1'),
     ).resolves.toEqual(existing);
+  });
+
+  it('đơn không có thật khi xem chi tiết trả 404 ORDER_NOT_FOUND', async () => {
+    orders.findOneBy.mockResolvedValue(null);
+
+    await expect(service.findOne('order-9', 'buyer-1')).rejects.toMatchObject({
+      code: 'ORDER_NOT_FOUND',
+      status: HttpStatus.NOT_FOUND,
+    });
+  });
+
+  it('đơn không có thật khi chuyển trạng thái trả 404 ORDER_NOT_FOUND và không ghi gì', async () => {
+    await expect(
+      service.transition('order-9', OrderAction.Confirm, 'seller-1'),
+    ).rejects.toMatchObject({
+      code: 'ORDER_NOT_FOUND',
+      status: HttpStatus.NOT_FOUND,
+    });
+    expect(manager.save).not.toHaveBeenCalled();
   });
 });
