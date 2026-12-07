@@ -9,12 +9,20 @@ import {
 } from 'typeorm';
 import { IDEMPOTENCY_KEY_MAX_LENGTH } from '../common/constants/column-lengths';
 import { OrderStatus } from '../enums/order-status.enum';
+import {
+  UQ_ORDERS_ACTIVE_POST,
+  UQ_ORDERS_ACTIVE_POST_WHERE,
+} from '../orders/orders.constants';
 import { AbstractEntity } from './abstract.entity';
 import { Post } from './post.entity';
 import { User } from './user.entity';
 
 @Entity({ name: 'orders' })
 @Check('CHK_orders_amount_positive', '"amount" > 0')
+@Index(UQ_ORDERS_ACTIVE_POST, ['postId'], {
+  unique: true,
+  where: UQ_ORDERS_ACTIVE_POST_WHERE,
+})
 export class Order extends AbstractEntity {
   @Index()
   @Column({ name: 'post_id', type: 'uuid' })
